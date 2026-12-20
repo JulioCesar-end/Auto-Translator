@@ -96,8 +96,9 @@
                             ToolTip="Mudar para o modo escuro" AutomationProperties.Name="Alternar tema" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="pack://application:,,,/BMTranslator;component/Assets/BM.ico" Width="26" Height="26"
-                           Margin="0,0,11,0" VerticalAlignment="Center" />
+                    <Image Source="pack://application:,,,/BMTranslator;component/Assets/BM.png" Width="26" Height="26"
+                           Margin="0,0,11,0" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="BM Translator" FontSize="18" FontWeight="SemiBold"
                                Foreground="{DynamicResource WhiteBrush}" VerticalAlignment="Center" />
                 </StackPanel>
