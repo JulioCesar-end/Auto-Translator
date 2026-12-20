@@ -68,6 +68,23 @@ public class TranslationEngineTests
     }
 
     [Fact]
+    public async Task TranslateAsync_FallsBackWhenProviderTimesOut()
+    {
+        var request = new TranslationRequest("Hello", null, new Language("pt-BR"));
+        var expected = new TranslationResult("Olá", new Language("en"), "second");
+        var providers = new ITranslationProvider[]
+        {
+            new StubProvider("first", _ => throw new TaskCanceledException()),
+            new StubProvider("second", _ => expected),
+        };
+        var engine = new TranslationEngine(providers);
+
+        var result = await engine.TranslateAsync(request);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
     public void Constructor_ThrowsWhenNoProvidersGiven()
     {
         Assert.Throws<ArgumentException>(

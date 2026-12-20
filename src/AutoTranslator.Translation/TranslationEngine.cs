@@ -36,7 +36,7 @@ public sealed class TranslationEngine
 
                 return result;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
