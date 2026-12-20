@@ -5,7 +5,7 @@
 
 ## Context
 
-The OpenAI provider needs an API key. Candidates: Windows Credential Manager, a plaintext config file (`.env`/JSON), prompting on every launch, a DPAPI-encrypted file.
+The Gemini provider needs an API key; LibreTranslate, being self-hosted, needs none. Candidates: Windows Credential Manager, a plaintext config file (`.env`/JSON), prompting on every launch, a DPAPI-encrypted file.
 
 ## Decision
 

@@ -24,7 +24,7 @@ Bug fixes and small refactors do **not** need an ADR.
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-llm-first-translation-with-vision.md) | LLM-first translation with model vision instead of local OCR | Accepted |
+| [0001](0001-libretranslate-text-gemini-images.md) | LibreTranslate for text, Gemini for images and fallback | Accepted |
 | [0002](0002-tray-app-manual-trigger.md) | Tray application on WPF with manual translation trigger | Accepted |
 | [0003](0003-credential-manager-key-storage.md) | API keys stored in Windows Credential Manager | Accepted |
 

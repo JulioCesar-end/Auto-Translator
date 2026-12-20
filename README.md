@@ -2,7 +2,7 @@
 
 **Auto-Translator** translates text automatically — from the command line or a GUI — using pluggable translation providers behind a single engine.
 
-> **Status**: in development. Product design and ADRs are recorded; the OpenAI provider comes next (see [Roadmap](#roadmap)).
+> **Status**: in development. Product design and ADRs are recorded; the first translation providers come next (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -10,6 +10,7 @@
 - Automatic language detection
 - Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
 - Screenshot translation through model vision — no local OCR
+- Text runs on a local engine by default, with a free cloud fallback
 - Batch translation of text and files
 - Caching of previous results (faster runs, fewer API calls)
 - CLI for scripting and a GUI for interactive use
@@ -79,7 +80,7 @@ Auto-Translator/
 
 - [x] Solution skeleton (`Core` / `Translation` / `Cli`)
 - [x] Product design and ADRs
-- [ ] OpenAI provider + CLI end-to-end (PR 1)
+- [ ] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
 - [ ] Tray app: clipboard detection, side-by-side window (PR 2)
 - [ ] Screenshot translation via model vision (PR 3)
 - [ ] Options, persisted history (PR 4)
