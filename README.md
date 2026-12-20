@@ -2,12 +2,14 @@
 
 **Auto-Translator** translates text automatically — from the command line or a GUI — using pluggable translation providers behind a single engine.
 
-> **Status**: in development. The solution skeleton is in place; the first translation provider comes next (see [Roadmap](#roadmap)).
+> **Status**: in development. Product design and ADRs are recorded; the OpenAI provider comes next (see [Roadmap](#roadmap)).
 
 ## Features
 
 - Multiple translation providers behind one engine, with fallback between them
 - Automatic language detection
+- Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
+- Screenshot translation through model vision — no local OCR
 - Batch translation of text and files
 - Caching of previous results (faster runs, fewer API calls)
 - CLI for scripting and a GUI for interactive use
@@ -50,6 +52,7 @@ Auto-Translator/
 ├── .github/                 # PR and issue templates
 ├── .opencode/skills/        # OpenCode skills (grill-me, grilling)
 ├── docs/
+│   ├── design.md            # product design: decisions, flows, delivery plan
 │   ├── architecture.md      # layers, namespaces, file inventory
 │   ├── languages.md         # supported languages
 │   ├── providers/           # one doc per translation provider
@@ -64,6 +67,7 @@ Auto-Translator/
 
 ## Documentation
 
+- [Product design](docs/design.md)
 - [Architecture](docs/architecture.md)
 - [Supported languages](docs/languages.md)
 - [Translation providers](docs/providers/README.md)
@@ -74,11 +78,13 @@ Auto-Translator/
 ## Roadmap
 
 - [x] Solution skeleton (`Core` / `Translation` / `Cli`)
-- [ ] First translation provider
-- [ ] Language detection
-- [ ] Caching layer
-- [ ] Batch translation of files
-- [ ] GUI
+- [x] Product design and ADRs
+- [ ] OpenAI provider + CLI end-to-end (PR 1)
+- [ ] Tray app: clipboard detection, side-by-side window (PR 2)
+- [ ] Screenshot translation via model vision (PR 3)
+- [ ] Options, persisted history (PR 4)
+- [ ] CI workflow on every PR
+- [ ] Global hotkey, automatic-translation toggle, caching, batch translation
 
 ## Contributing
 
