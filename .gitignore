@@ -1,0 +1,24 @@
+## .NET / build output
+bin/
+obj/
+artifacts/
+out/
+TestResults/
+
+## IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Logs and local secrets
+*.log
+appsettings.Local.json
+secrets.json
