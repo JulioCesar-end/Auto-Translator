@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
         SourcePicker.DropDownClosed += OnLanguagesChanged;
         TargetPicker.DropDownClosed += OnLanguagesChanged;
         UpdateControls();
+        UpdateThemeButton();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -52,6 +54,8 @@ public partial class MainWindow : Window
             }
 
             ApplySettings();
+            ThemeManager.Apply(_settings.Theme);
+            UpdateThemeButton();
         }
         catch (Exception exception)
         {
@@ -347,6 +351,31 @@ public partial class MainWindow : Window
         if (_history is not null)
         {
             new HistoryWindow(_history) { Owner = this }.ShowDialog();
+        }
+    }
+
+    private void UpdateThemeButton()
+    {
+        var dark = ThemeManager.Current == "dark";
+        ThemeButton.Content = dark ? "☀" : "☾";
+        var label = dark ? "Mudar para o modo claro" : "Mudar para o modo escuro";
+        ThemeButton.ToolTip = label;
+        AutomationProperties.SetName(ThemeButton, label);
+    }
+
+    private async void OnThemeClick(object sender, RoutedEventArgs e)
+    {
+        var next = ThemeManager.Current == "dark" ? "light" : "dark";
+        ThemeManager.Apply(next);
+        UpdateThemeButton();
+        _settings.Theme = next;
+        try
+        {
+            await _settings.SaveAsync(Path.Combine(_dataDirectory, "settings.json"), CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"Não foi possível salvar o tema. {exception.Message}";
         }
     }
 

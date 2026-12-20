@@ -16,6 +16,8 @@ public sealed class Settings
 
     public string TargetLanguage { get; set; } = "pt-BR";
 
+    public string Theme { get; set; } = "light";
+
     public bool ShowNotifications { get; set; } = true;
 
     public async Task LoadAsync(string path, CancellationToken cancellationToken)
@@ -32,6 +34,7 @@ public sealed class Settings
         GeminiApiKey = loaded.GeminiApiKey;
         GeminiModel = loaded.GeminiModel;
         TargetLanguage = loaded.TargetLanguage;
+        Theme = loaded.Theme;
         ShowNotifications = loaded.ShowNotifications;
     }
 
@@ -54,6 +57,7 @@ public sealed class Settings
         GeminiApiKey = key,
         GeminiModel = GeminiModel,
         TargetLanguage = TargetLanguage,
+        Theme = Theme,
         ShowNotifications = ShowNotifications,
     };
 }

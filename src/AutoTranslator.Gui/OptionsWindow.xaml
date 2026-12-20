@@ -6,7 +6,7 @@
         Width="520"
         SizeToContent="Height"
         ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner" Background="{StaticResource CanvasBrush}" FontSize="14">
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource CanvasBrush}" FontSize="14">
     <Grid Margin="22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -68,15 +68,16 @@
                      VerticalAlignment="Center" />
 
         <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Margin="0,2,0,10" TextWrapping="Wrap"
+                   Foreground="{DynamicResource MutedBrush}"
                    Text="Com uma chave configurada, o Gemini pode receber o texto para tradução automática quando o LibreTranslate falhar." />
 
         <TextBlock x:Name="ErrorText"
-                  Grid.Row="5"
-                  Grid.Column="0"
-                  Grid.ColumnSpan="2"
-                  Margin="0,0,0,8"
-                  Foreground="Firebrick"
-                  TextWrapping="Wrap" />
+                   Grid.Row="5"
+                   Grid.Column="0"
+                   Grid.ColumnSpan="2"
+                   Margin="0,0,0,8"
+                   Foreground="{DynamicResource DangerBrush}"
+                   TextWrapping="Wrap" />
 
         <StackPanel Grid.Row="6"
                     Grid.Column="0"
