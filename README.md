@@ -2,7 +2,7 @@
 
 **Auto-Translator** translates text automatically — from the command line or a GUI — using pluggable translation providers behind a single engine.
 
-> **Status**: in development. The repository is being scaffolded; the solution skeleton comes next (see [Roadmap](#roadmap)).
+> **Status**: in development. The solution skeleton is in place; the first translation provider comes next (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -40,10 +40,8 @@ dotnet test
 ### Run
 
 ```bash
-dotnet run --project <path-to-cli-project> -- <arguments>
+dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```
-
-> The commands above will be updated once the solution layout is in place.
 
 ## Project structure
 
@@ -57,7 +55,9 @@ Auto-Translator/
 │   ├── providers/           # one doc per translation provider
 │   ├── decisions/           # Architecture Decision Records (ADRs)
 │   └── learnings/           # what didn't work, and what did
-├── src/                     # solution and source code
+├── src/                     # source projects (Core, Translation, Cli)
+├── tests/                   # test projects
+├── AutoTranslator.sln       # solution file
 ├── CONTRIBUTING.md          # scope, workflow, code standards
 └── README.md
 ```
@@ -73,7 +73,7 @@ Auto-Translator/
 
 ## Roadmap
 
-- [ ] Solution skeleton (`Core` / `Translation` / `Cli`)
+- [x] Solution skeleton (`Core` / `Translation` / `Cli`)
 - [ ] First translation provider
 - [ ] Language detection
 - [ ] Caching layer
