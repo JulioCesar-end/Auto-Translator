@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="CanvasBrush" Color="#131619" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1E2226" />
+    <SolidColorBrush x:Key="EditorBrush" Color="#191D21" />
+
+    <LinearGradientBrush x:Key="HeaderGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#171B1E" Offset="0" />
+        <GradientStop Color="#0F1214" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="HeaderBrush" Color="#121619" />
+    <SolidColorBrush x:Key="HeaderLineBrush" Color="#2A3136" />
+    <SolidColorBrush x:Key="HeaderInkBrush" Color="#7F8E93" />
+    <SolidColorBrush x:Key="HeaderButtonBrush" Color="#232A2F" />
+    <SolidColorBrush x:Key="HeaderButtonHoverBrush" Color="#2C353B" />
+    <SolidColorBrush x:Key="CaptionHoverBrush" Color="#262D33" />
+    <SolidColorBrush x:Key="CaptionCloseHoverBrush" Color="#C42B1C" />
+    <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
+
+    <SolidColorBrush x:Key="InkBrush" Color="#E8EDEC" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#93A1A6" />
+    <SolidColorBrush x:Key="LineBrush" Color="#2E353B" />
+    <SolidColorBrush x:Key="HoverLineBrush" Color="#3C454C" />
+    <SolidColorBrush x:Key="FocusLineBrush" Color="#10B981" />
+
+    <SolidColorBrush x:Key="AccentBrush" Color="#10B981" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#34D399" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#06281F" />
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#19C58F" Offset="0" />
+        <GradientStop Color="#0E9A6C" Offset="1" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="SoftBrush" Color="#232A2F" />
+    <SolidColorBrush x:Key="SoftHoverBrush" Color="#2C353B" />
+    <SolidColorBrush x:Key="StatusBrush" Color="#14251F" />
+    <SolidColorBrush x:Key="SelectedItemBrush" Color="#17352C" />
+    <SolidColorBrush x:Key="HoverItemBrush" Color="#262D33" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF8A80" />
+
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="#1B1F22" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#39424A" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#4E5962" />
+
+    <SolidColorBrush x:Key="MenuBrush" Color="#22272B" />
+    <SolidColorBrush x:Key="MenuHoverBrush" Color="#2C353B" />
+
+</ResourceDictionary>

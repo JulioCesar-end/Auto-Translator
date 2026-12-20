@@ -1,12 +1,12 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using AutoTranslator.Core;
 using AutoTranslator.Translation;
-using Microsoft.Win32;
 
 namespace AutoTranslator.Gui;
 
@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _pendingTextTranslation;
     private int _revision;
     private bool _busy;
+    private string? _syncedSourceCode;
+    private bool _syncingSource;
 
     public MainWindow()
     {
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
         SourcePicker.DropDownClosed += OnLanguagesChanged;
         TargetPicker.DropDownClosed += OnLanguagesChanged;
         UpdateControls();
+        UpdateThemeButton();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -52,6 +55,8 @@ public partial class MainWindow : Window
             }
 
             ApplySettings();
+            ThemeManager.Apply(_settings.Theme);
+            UpdateThemeButton();
         }
         catch (Exception exception)
         {
@@ -126,6 +131,34 @@ public partial class MainWindow : Window
             return;
         }
 
+        var fromSource = ReferenceEquals(sender, SourcePicker);
+        if (fromSource && _syncingSource)
+        {
+            ApplyEditorDirections();
+            return;
+        }
+
+        if (fromSource && !SourceFollowsDetection())
+        {
+            _syncedSourceCode = null;
+        }
+
+        ApplyEditorDirections();
+        InvalidateResult();
+    }
+
+    private bool SourceFollowsDetection()
+    {
+        if (!LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var current))
+        {
+            return false;
+        }
+
+        return string.Equals(current ?? "auto", _syncedSourceCode, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ApplyEditorDirections()
+    {
         if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
         {
             OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source);
@@ -135,8 +168,6 @@ public partial class MainWindow : Window
         {
             TranslationBox.FlowDirection = LanguageChoices.DirectionFor(target);
         }
-
-        InvalidateResult();
     }
 
     private void InvalidateResult()
@@ -169,92 +200,6 @@ public partial class MainWindow : Window
         OptionsButton.IsEnabled = !_busy;
         CopyButton.IsEnabled = TranslationBox.Text.Length > 0;
         CopyOriginalButton.IsEnabled = _image is null && !string.IsNullOrWhiteSpace(OriginalBox.Text);
-    }
-
-    private void OnEditorKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == System.Windows.Input.Key.V &&
-            System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
-        {
-            e.Handled = PasteImage(showMissing: false);
-        }
-        else if (_image is not null && e.Key == System.Windows.Input.Key.Back &&
-                 System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
-        {
-            OnRemoveImageClick(sender, e);
-            e.Handled = true;
-        }
-    }
-
-    private void OnPasteImageClick(object sender, RoutedEventArgs e) => PasteImage(showMissing: true);
-
-    private bool PasteImage(bool showMissing)
-    {
-        try
-        {
-            var image = Clipboard.GetImage();
-            if (image is null)
-            {
-                if (showMissing)
-                {
-                    StatusText.Text = "A área de transferência não contém uma imagem.";
-                }
-
-                return false;
-            }
-
-            image.Freeze();
-            ShowImage(image);
-            StatusText.Text = "Imagem colada. Use Extrair texto (OCR) para traduzir.";
-            return true;
-        }
-        catch (ExternalException)
-        {
-            StatusText.Text = "A área de transferência está ocupada. Tente colar novamente.";
-            return true;
-        }
-    }
-
-    private void OnOpenImageClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Todos os arquivos|*.*",
-        };
-        if (dialog.ShowDialog(this) != true)
-        {
-            return;
-        }
-
-        try
-        {
-            ShowImage(DecodeImage(File.ReadAllBytes(dialog.FileName)));
-            StatusText.Text = $"Imagem aberta. Use Extrair texto (OCR). {Path.GetFileName(dialog.FileName)}";
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or NotSupportedException or FormatException or ArgumentException)
-        {
-            StatusText.Text = $"Não foi possível abrir a imagem. {exception.Message}";
-        }
-    }
-
-    private static BitmapImage DecodeImage(byte[] bytes)
-    {
-        using var stream = new MemoryStream(bytes);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
-    }
-
-    private void OnRemoveImageClick(object sender, RoutedEventArgs e)
-    {
-        SetTextInput(OriginalBox.Text);
-        OriginalBox.Focus();
-        StatusText.Text = "Imagem removida.";
     }
 
     private void OnSwapClick(object sender, RoutedEventArgs e)
@@ -347,6 +292,31 @@ public partial class MainWindow : Window
         if (_history is not null)
         {
             new HistoryWindow(_history) { Owner = this }.ShowDialog();
+        }
+    }
+
+    private void UpdateThemeButton()
+    {
+        var dark = ThemeManager.Current == "dark";
+        ThemeButton.Content = dark ? "☀" : "☾";
+        var label = dark ? "Mudar para o modo claro" : "Mudar para o modo escuro";
+        ThemeButton.ToolTip = label;
+        AutomationProperties.SetName(ThemeButton, label);
+    }
+
+    private async void OnThemeClick(object sender, RoutedEventArgs e)
+    {
+        var next = ThemeManager.Current == "dark" ? "light" : "dark";
+        ThemeManager.Apply(next);
+        UpdateThemeButton();
+        _settings.Theme = next;
+        try
+        {
+            await _settings.SaveAsync(Path.Combine(_dataDirectory, "settings.json"), CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"Não foi possível salvar o tema. {exception.Message}";
         }
     }
 

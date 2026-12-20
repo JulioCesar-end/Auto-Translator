@@ -33,6 +33,11 @@ public partial class MainWindow
     private bool TryReadSourceLanguage(out Language? source, bool focusInvalid = true)
     {
         source = null;
+        if (_syncedSourceCode is not null)
+        {
+            return true;
+        }
+
         if (!LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var sourceCode))
         {
             StatusText.Text = "Selecione o idioma de origem ou digite um código válido, como en.";
@@ -222,6 +227,7 @@ public partial class MainWindow
         }
 
         _detectedSource = result.SourceLanguage.Code;
+        SyncSourceLanguage(result.SourceLanguage);
         if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
         {
             OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source ?? _detectedSource);
@@ -230,5 +236,37 @@ public partial class MainWindow
         TranslationBox.Text = result.TranslatedText;
         StatusText.Text = string.Empty;
         await RecordHistoryAsync(original, result, revision);
+    }
+
+    private void SyncSourceLanguage(Language detected)
+    {
+        var code = LanguageChoices.NormalizeDetected(detected.Code);
+        if (!LanguageChoices.IsSupported(code) ||
+            !LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var current))
+        {
+            return;
+        }
+
+        var currentCode = current ?? "auto";
+        var following = current is null ||
+            string.Equals(currentCode, _syncedSourceCode, StringComparison.OrdinalIgnoreCase);
+        if (!following)
+        {
+            return;
+        }
+
+        _syncedSourceCode = code;
+        if (!string.Equals(currentCode, code, StringComparison.OrdinalIgnoreCase))
+        {
+            _syncingSource = true;
+            try
+            {
+                LanguageChoices.SetCode(SourcePicker, code);
+            }
+            finally
+            {
+                _syncingSource = false;
+            }
+        }
     }
 }

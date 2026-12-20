@@ -86,6 +86,18 @@ internal static partial class LanguageChoices
         picker.Text = match?.Label ?? code ?? string.Empty;
     }
 
+    public static string NormalizeDetected(string code) => code.ToLowerInvariant() switch
+    {
+        "pt" => "pt-BR",
+        "zh" => "zh-Hans",
+        "zh-cn" or "zh-sg" => "zh-Hans",
+        "zh-tw" or "zh-hk" => "zh-Hant",
+        _ => code,
+    };
+
+    public static bool IsSupported(string code) =>
+        code is not ("und" or "auto") && LanguageTag().IsMatch(code);
+
     public static bool TryGetCode(ComboBox picker, bool allowAuto, out string? code)
     {
         var text = picker.Text.Trim();

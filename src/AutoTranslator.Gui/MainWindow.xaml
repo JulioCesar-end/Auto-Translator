@@ -7,7 +7,7 @@
         Icon="pack://application:,,,/BMTranslator;component/Assets/BM.ico"
         Width="1040" Height="680" MinWidth="720" MinHeight="500"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource CanvasBrush}" Foreground="{StaticResource InkBrush}"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
         Closed="OnClosed" Loaded="OnLoaded">
     <shell:WindowChrome.WindowChrome>
@@ -15,46 +15,52 @@
                             CornerRadius="8" UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
-        <Style x:Key="Editor" TargetType="TextBox">
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Style x:Key="Editor" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="14,12" />
             <Setter Property="FontSize" Value="17" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>
         <Style x:Key="EditorFrame" TargetType="Border">
-            <Setter Property="Background" Value="#FBFEFC" />
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="Background" Value="{DynamicResource EditorBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="CornerRadius" Value="12" />
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource FocusLineBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource FocusLineBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="Panel" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource WhiteBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-            <Setter Property="BorderThickness" Value="1,1,1,2" />
-            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Padding" Value="18" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.07" />
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="PanelLabel" TargetType="Label">
             <Setter Property="FontSize" Value="17" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource ForestBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
     </Window.Resources>
 
-    <DockPanel LastChildFill="True" Background="{StaticResource CanvasBrush}">
-        <Border DockPanel.Dock="Top" Background="{StaticResource ForestBrush}" Height="58"
-                Padding="22,0,7,0" BorderBrush="#36785B" BorderThickness="0,0,0,1">
+    <DockPanel LastChildFill="True" Background="{DynamicResource CanvasBrush}">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource HeaderGradientBrush}" Height="58"
+                Padding="22,0,7,0" BorderBrush="{DynamicResource HeaderLineBrush}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
@@ -77,7 +83,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;"
+                    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Tag="Close"
                             ToolTip="Fechar" AutomationProperties.Name="Fechar" Click="OnCloseClick" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
@@ -85,10 +91,15 @@
                     <Button Style="{StaticResource HeaderButton}" Click="OnHistoryClick" Content="_Histórico" />
                     <Button x:Name="OptionsButton" Style="{StaticResource HeaderButton}" Margin="6,0,0,0"
                             Click="OnOptionsClick" Content="_Configurações" />
+                    <Button x:Name="ThemeButton" Style="{StaticResource HeaderButton}" Margin="6,0,0,0"
+                            FontSize="14.5" Padding="11,5" Click="OnThemeClick" Content="☀"
+                            ToolTip="Mudar para o modo escuro" AutomationProperties.Name="Alternar tema" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="BM Translator" FontSize="20" FontWeight="SemiBold"
-                               Foreground="White" VerticalAlignment="Center" />
+                    <Image Source="pack://application:,,,/BMTranslator;component/Assets/BM.ico" Width="26" Height="26"
+                           Margin="0,0,11,0" VerticalAlignment="Center" />
+                    <TextBlock Text="BM Translator" FontSize="18" FontWeight="SemiBold"
+                               Foreground="{DynamicResource WhiteBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -99,9 +110,11 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,0,14" LastChildFill="True">
-                <TextBlock Text="Tradutor" FontSize="29" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Border Width="4" Height="30" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                        VerticalAlignment="Center" Margin="0,0,13,0" />
+                <TextBlock Text="Tradutor" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
 
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
@@ -127,8 +140,8 @@
                                   ToolTip="Selecione um idioma ou digite um código, como en ou pt-BR." />
                         <Border Grid.Row="2" Style="{StaticResource EditorFrame}" Margin="0,12,0,0">
                             <DockPanel>
-                                <Border DockPanel.Dock="Bottom" Background="#EFF8F2" BorderBrush="{StaticResource LineBrush}"
-                                        BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="9,6,3,2">
+                                <Border DockPanel.Dock="Bottom" Background="{DynamicResource SoftBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                        BorderThickness="0,1,0,0" CornerRadius="0,0,11,11" Padding="9,6,3,2">
                                     <WrapPanel>
                                         <Button x:Name="OpenImageButton" Click="OnOpenImageClick" Content="_Adicionar imagem"
                                                 MinHeight="31" Padding="10,4" Margin="0,0,6,4" />
@@ -145,9 +158,9 @@
                                     <TextBox x:Name="OriginalBox" Style="{StaticResource Editor}" TextChanged="OnOriginalChanged"
                                              AutomationProperties.Name="Texto de origem" />
                                     <TextBlock x:Name="OriginalHint" Text="Digite ou cole seu texto."
-                                               Foreground="{StaticResource MutedBrush}" Margin="15,13,14,0"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="15,13,14,0"
                                                VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" />
-                                    <Border x:Name="ImageBox" Focusable="True" Background="{StaticResource CanvasBrush}"
+                                    <Border x:Name="ImageBox" Focusable="True" Background="{DynamicResource CanvasBrush}"
                                             CornerRadius="10,10,0,0" Padding="7" Visibility="Collapsed">
                                         <Grid>
                                             <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="Imagem de origem" />
@@ -162,9 +175,9 @@
                     </Grid>
                 </Border>
 
-                <Button x:Name="SwapButton" Grid.Column="1" Width="38" Height="36"
+                <Button x:Name="SwapButton" Grid.Column="1" Width="40" Height="38" Style="{StaticResource PrimaryButton}"
                         Padding="0" VerticalAlignment="Top" Margin="0,50,0,0"
-                        FontSize="20" Content="⇄" Click="OnSwapClick"
+                        FontSize="18" Content="⇄" Click="OnSwapClick"
                         ToolTip="Trocar idiomas de origem e destino" AutomationProperties.Name="Trocar idiomas" />
 
                 <Border Grid.Column="2" Style="{StaticResource Panel}">
@@ -186,7 +199,7 @@
                                 <TextBox x:Name="TranslationBox" Style="{StaticResource Editor}" IsReadOnly="True"
                                          TextChanged="OnTranslationChanged" AutomationProperties.Name="Texto traduzido" />
                                 <TextBlock x:Name="TranslationHint" Text="A tradução aparece aqui."
-                                           Foreground="{StaticResource MutedBrush}" Margin="15,13,14,0"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="15,13,14,0"
                                            VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" />
                             </Grid>
                         </Border>
@@ -194,7 +207,7 @@
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" Background="{StaticResource MintBrush}" CornerRadius="8" Margin="0,14,0,0" Padding="12,9">
+            <Border Grid.Row="2" Background="{DynamicResource StatusBrush}" CornerRadius="10" Margin="0,14,0,0" Padding="12,9">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
@@ -207,8 +220,12 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" x:Name="RetryButton" Click="OnRetryTranslationClick"
                             Content="Tentar novamente" Visibility="Collapsed" MinHeight="25" Padding="10,2" Margin="8,0,0,0" />
-                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource GreenBrush}"
-                             VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"
+                             VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Ellipse.Effect>
+                            <DropShadowEffect Color="#10B981" BlurRadius="7" ShadowDepth="0" Opacity="0.6" />
+                        </Ellipse.Effect>
+                    </Ellipse>
                     <TextBlock x:Name="StatusText" Text="Digite ou cole um texto para traduzir." TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>

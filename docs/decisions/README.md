@@ -29,6 +29,7 @@ Bug fixes and small refactors do **not** need an ADR.
 | [0003](0003-credential-manager-key-storage.md) | API keys stored in Windows Credential Manager | Accepted |
 | [0004](0004-local-ocr.md) | Local OCR for screenshots and image files | Accepted |
 | [0005](0005-automatic-editor-translation.md) | Debounced translation of explicit editor input | Accepted |
+| [0006](0006-runtime-theme-system.md) | Runtime theme system | Accepted |
 
 ## Format reference
 
