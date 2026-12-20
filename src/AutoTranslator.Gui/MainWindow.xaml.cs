@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _pendingTextTranslation;
     private int _revision;
     private bool _busy;
+    private string? _syncedSourceCode;
+    private bool _syncingSource;
 
     public MainWindow()
     {
@@ -129,6 +131,34 @@ public partial class MainWindow : Window
             return;
         }
 
+        var fromSource = ReferenceEquals(sender, SourcePicker);
+        if (fromSource && _syncingSource)
+        {
+            ApplyEditorDirections();
+            return;
+        }
+
+        if (fromSource && !SourceFollowsDetection())
+        {
+            _syncedSourceCode = null;
+        }
+
+        ApplyEditorDirections();
+        InvalidateResult();
+    }
+
+    private bool SourceFollowsDetection()
+    {
+        if (!LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var current))
+        {
+            return false;
+        }
+
+        return string.Equals(current ?? "auto", _syncedSourceCode, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ApplyEditorDirections()
+    {
         if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
         {
             OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source);
@@ -138,8 +168,6 @@ public partial class MainWindow : Window
         {
             TranslationBox.FlowDirection = LanguageChoices.DirectionFor(target);
         }
-
-        InvalidateResult();
     }
 
     private void InvalidateResult()
