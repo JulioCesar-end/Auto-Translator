@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Resource Include="Assets/BM.ico" />
+    <Resource Include="Assets/BM.png" />
     <EmbeddedResource Include="Assets/LanguageNames.pt-BR.json" LogicalName="LanguageNames.pt-BR.json" WithCulture="false" />
     <Content Include="Assets/LICENSE-unicode.txt"
              CopyToOutputDirectory="PreserveNewest"
@@ -37,6 +38,7 @@
     <AssemblyName>BMTranslator</AssemblyName>
     <Product>BM Translator</Product>
     <ApplicationIcon>Assets/BM.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
