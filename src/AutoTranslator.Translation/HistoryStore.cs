@@ -6,10 +6,12 @@ namespace AutoTranslator.Translation;
 public sealed class HistoryStore
 {
     private const int MaxEntries = 200;
+    private static readonly TimeSpan Retention = TimeSpan.FromHours(2);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly string _path;
+    private readonly SemaphoreSlim _access = new(1, 1);
 
     public HistoryStore(string path)
     {
@@ -18,6 +20,19 @@ public sealed class HistoryStore
     }
 
     public async Task<IReadOnlyList<HistoryEntry>> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        await _access.WaitAsync(cancellationToken);
+        try
+        {
+            return await ReadEntriesAsync(cancellationToken);
+        }
+        finally
+        {
+            _access.Release();
+        }
+    }
+
+    private async Task<IReadOnlyList<HistoryEntry>> ReadEntriesAsync(CancellationToken cancellationToken)
     {
         if (!File.Exists(_path))
         {
@@ -28,7 +43,20 @@ public sealed class HistoryStore
         {
             await using var stream = File.OpenRead(_path);
             var entries = await JsonSerializer.DeserializeAsync<List<HistoryEntry>>(stream, JsonOptions, cancellationToken);
-            return entries ?? new List<HistoryEntry>();
+            if (entries is null)
+            {
+                return Array.Empty<HistoryEntry>();
+            }
+
+            var cutoff = DateTimeOffset.UtcNow - Retention;
+            var recent = entries.Where(entry => entry.At >= cutoff).ToList();
+            if (recent.Count != entries.Count)
+            {
+                await stream.DisposeAsync();
+                await SaveAsync(recent, cancellationToken);
+            }
+
+            return recent;
         }
         catch (JsonException)
         {
@@ -39,19 +67,36 @@ public sealed class HistoryStore
     public async Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-
-        var entries = (await LoadAsync(cancellationToken)).ToList();
-        entries.Insert(0, entry);
-        if (entries.Count > MaxEntries)
+        if (entry.At < DateTimeOffset.UtcNow - Retention)
         {
-            entries = entries.Take(MaxEntries).ToList();
+            return;
         }
 
-        await SaveAsync(entries, cancellationToken);
+        await _access.WaitAsync(cancellationToken);
+        try
+        {
+            var entries = (await ReadEntriesAsync(cancellationToken)).Take(MaxEntries - 1).ToList();
+            entries.Insert(0, entry);
+            await SaveAsync(entries, cancellationToken);
+        }
+        finally
+        {
+            _access.Release();
+        }
     }
 
-    public Task ClearAsync(CancellationToken cancellationToken = default) =>
-        SaveAsync(new List<HistoryEntry>(), cancellationToken);
+    public async Task ClearAsync(CancellationToken cancellationToken = default)
+    {
+        await _access.WaitAsync(cancellationToken);
+        try
+        {
+            await SaveAsync(new List<HistoryEntry>(), cancellationToken);
+        }
+        finally
+        {
+            _access.Release();
+        }
+    }
 
     private async Task SaveAsync(List<HistoryEntry> entries, CancellationToken cancellationToken)
     {

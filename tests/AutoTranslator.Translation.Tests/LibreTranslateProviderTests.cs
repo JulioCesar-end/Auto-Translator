@@ -49,6 +49,20 @@ public sealed class LibreTranslateProviderTests
     }
 
     [Fact]
+    public async Task TranslateAsync_ReportsUnavailableEndpointOnConnectionError()
+    {
+        var connectionError = new HttpRequestException(HttpRequestError.ConnectionError);
+        var handler = new StubHandler(_ => Task.FromException<HttpResponseMessage>(connectionError));
+        var provider = new LibreTranslateProvider(new HttpClient(handler));
+        var request = new TranslationRequest("Hello", null, new Language("pt-BR"));
+
+        var error = await Assert.ThrowsAsync<LibreTranslateUnavailableException>(() => provider.TranslateAsync(request));
+
+        Assert.Equal("http://127.0.0.1:5000", error.Address);
+        Assert.Same(connectionError, error.InnerException);
+    }
+
+    [Fact]
     public async Task TranslateAsync_ThrowsOnHttpError()
     {
         var handler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));

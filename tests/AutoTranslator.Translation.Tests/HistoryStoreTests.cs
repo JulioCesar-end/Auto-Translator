@@ -4,6 +4,22 @@ namespace AutoTranslator.Translation.Tests;
 
 public sealed class HistoryStoreTests : IDisposable
 {
+    [Fact]
+    public async Task LoadAsync_ExpiresEntriesOlderThanTwoHours()
+    {
+        Directory.CreateDirectory(_directory);
+        var path = PathFor("history.json");
+        var now = DateTimeOffset.UtcNow;
+        await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new HistoryEntry(now.AddHours(-1), "Recent", "Recente", "gemini"),
+            new HistoryEntry(now.AddHours(-3), "Expired", "Expirado", "gemini"),
+        }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+
+        var entry = Assert.Single(await new HistoryStore(path).LoadAsync());
+        Assert.Equal("Recent", entry.Original);
+        Assert.DoesNotContain("Expired", await File.ReadAllTextAsync(path));
+    }
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(),
         $"autotranslator-tests-{Guid.NewGuid():N}");
@@ -15,8 +31,8 @@ public sealed class HistoryStoreTests : IDisposable
     {
         var store = new HistoryStore(PathFor("history.json"));
 
-        await store.AddAsync(new HistoryEntry(new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero), "Hello", "Olá", "libretranslate"));
-        await store.AddAsync(new HistoryEntry(new DateTimeOffset(2026, 1, 2, 10, 0, 0, TimeSpan.Zero), "World", "Mundo", "gemini"));
+        await store.AddAsync(new HistoryEntry(DateTimeOffset.UtcNow.AddMinutes(-10), "Hello", "Olá", "libretranslate"));
+        await store.AddAsync(new HistoryEntry(DateTimeOffset.UtcNow.AddMinutes(-5), "World", "Mundo", "gemini"));
 
         var entries = await store.LoadAsync();
         Assert.Equal(2, entries.Count);

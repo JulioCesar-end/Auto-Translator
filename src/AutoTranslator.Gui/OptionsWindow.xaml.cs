@@ -15,7 +15,6 @@ public partial class OptionsWindow : Window
         LanguageChoices.SetCode(TargetBox, settings.TargetLanguage);
         EndpointBox.Text = settings.LibreTranslateEndpoint;
         ModelBox.Text = settings.GeminiModel;
-        NotificationsBox.IsChecked = settings.ShowNotifications;
     }
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
@@ -45,7 +44,6 @@ public partial class OptionsWindow : Window
             _settings.TargetLanguage = target!;
             _settings.LibreTranslateEndpoint = endpoint;
             _settings.GeminiModel = model;
-            _settings.ShowNotifications = NotificationsBox.IsChecked == true;
         }
         catch (InvalidOperationException exception)
         {

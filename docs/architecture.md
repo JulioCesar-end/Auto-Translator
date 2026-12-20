@@ -57,10 +57,10 @@ Namespaces mirror the folder structure.
 | `src/AutoTranslator.Cli/Program.cs` | `AutoTranslator.Cli` | Command-line entry point |
 | `src/AutoTranslator.Gui/App.xaml.cs` | `AutoTranslator.Gui` | WPF application entry point |
 | `src/AutoTranslator.Gui/MainWindow.xaml.cs` | `AutoTranslator.Gui` | Tray window, language selectors, side-by-side editors and image preview |
-| `src/AutoTranslator.Gui/MainWindow.Translation.cs` | `AutoTranslator.Gui` | Text translation, local OCR and the explicit Gemini image action |
+| `src/AutoTranslator.Gui/MainWindow.Translation.cs` | `AutoTranslator.Gui` | Debounced text translation, local OCR and the explicit Gemini image action |
 | `src/AutoTranslator.Gui/LanguageChoices.cs` | `AutoTranslator.Gui` | Language and locale catalog, manual language tags and text direction |
 | `src/AutoTranslator.Gui/LocalOcr.cs` | `AutoTranslator.Gui` | Local image recognition through Tesseract |
-| `src/AutoTranslator.Gui/ClipboardWatcher.cs` | `AutoTranslator.Gui` | `AddClipboardFormatListener` hook that raises text and screenshot events with retry reads |
+| `src/AutoTranslator.Translation/LibreTranslateUnavailableException.cs` | `AutoTranslator.Translation` | Distinguishes an unavailable endpoint from a rejected request |
 | `src/AutoTranslator.Gui/CredentialStore.cs` | `AutoTranslator.Gui` | Windows Credential Manager read/write for the Gemini key (ADR-0003) |
 | `src/AutoTranslator.Gui/OptionsWindow.xaml.cs` | `AutoTranslator.Gui` | Options dialog: language, endpoint, model, key, notifications |
 | `src/AutoTranslator.Gui/HistoryWindow.xaml.cs` | `AutoTranslator.Gui` | History list with a clear button |

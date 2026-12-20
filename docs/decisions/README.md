@@ -28,6 +28,7 @@ Bug fixes and small refactors do **not** need an ADR.
 | [0002](0002-tray-app-manual-trigger.md) | Tray application on WPF with manual translation trigger | Accepted |
 | [0003](0003-credential-manager-key-storage.md) | API keys stored in Windows Credential Manager | Accepted |
 | [0004](0004-local-ocr.md) | Local OCR for screenshots and image files | Accepted |
+| [0005](0005-automatic-editor-translation.md) | Debounced translation of explicit editor input | Accepted |
 
 ## Format reference
 

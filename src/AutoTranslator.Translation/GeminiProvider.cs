@@ -104,6 +104,7 @@ public sealed class GeminiProvider : ITranslationProvider, IImageTranslationProv
             ? $"Detect the source language of the text and translate it into {request.TargetLanguage.Code}. "
             : $"Translate the text from {request.SourceLanguage.Code} into {request.TargetLanguage.Code}. ") +
         "Return JSON only with keys \"source_language\" (BCP-47 code) and \"translation\". " +
+        "Translate the complete input as one passage, using the surrounding context. Preserve meaning, tone and paragraph breaks. " +
         "Do not add commentary.\n\nText:\n\"\"\"\n" + request.Text + "\n\"\"\"";
 
     private static string BuildImagePrompt(ImageTranslationRequest request) =>
@@ -148,13 +149,13 @@ public sealed class GeminiProvider : ITranslationProvider, IImageTranslationProv
             using var envelope = await JsonDocument.ParseAsync(
                 await response.Content.ReadAsStreamAsync(cancellationToken),
                 cancellationToken: cancellationToken);
-            var text = envelope.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
+            var candidate = envelope.RootElement.GetProperty("candidates")[0];
+            if (candidate.TryGetProperty("finishReason", out var finishReason) && finishReason.GetString() == "MAX_TOKENS")
+            {
+                throw new TranslationException("Gemini reached its output limit. Try a shorter passage.");
+            }
 
+            var text = candidate.GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
             return JsonDocument.Parse(text ?? string.Empty);
         }
         catch (Exception exception) when (exception is KeyNotFoundException

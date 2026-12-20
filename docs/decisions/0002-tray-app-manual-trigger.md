@@ -3,6 +3,8 @@
 **Date**: 2026-12-20
 **Status**: Accepted
 
+The trigger and clipboard behavior were updated by [ADR-0005](0005-automatic-editor-translation.md).
+
 ## Context
 
 The product must detect copied text and screenshots while running in the background. Shape candidates: CLI-only (no automatic detection), tray app with automatic translation on every copy, tray app with detection but manual translation. UI candidates for .NET 8: WinForms (least code, built-in `NotifyIcon`), WPF (richer visuals), WinUI 3 (packaging friction), Avalonia (no benefit for a Windows-only app). Display candidates: main window, floating overlay, notification only.

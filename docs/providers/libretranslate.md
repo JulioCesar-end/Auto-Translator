@@ -41,7 +41,7 @@ docker run -d --name lt -p 5000:5000 -v lt-local:/home/libretranslate/.local lib
 
 ## Known gotchas
 
-- The service must be running before a translation is requested; the app health-checks the endpoint and shows setup instructions when it is down.
+- The service must be running before a translation is requested. The desktop app identifies a refused connection or timeout, displays the endpoint and provides a retry action.
 - Windows path is Docker (Docker Desktop needs WSL2 and a one-time admin/reboot); the pip path works but has known install failures on some Python versions.
 - No free public instances remain (the official one is paid) — self-hosting is the only option.
 - Output is literal; sentences are translated without cross-sentence context.

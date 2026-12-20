@@ -1,16 +1,17 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
 using AutoTranslator.Core;
+using AutoTranslator.Translation;
 
 namespace AutoTranslator.Gui;
 
 public partial class MainWindow
 {
-    private bool TryReadLanguages(out Language? source, out Language target)
+    private bool TryReadLanguages(out Language? source, out Language target, bool focusInvalid = true)
     {
         source = null;
         target = null!;
-        if (!TryReadSourceLanguage(out source))
+        if (!TryReadSourceLanguage(out source, focusInvalid))
         {
             return false;
         }
@@ -18,7 +19,10 @@ public partial class MainWindow
         if (!LanguageChoices.TryGetCode(TargetPicker, allowAuto: false, out var targetCode))
         {
             StatusText.Text = "Selecione o idioma de destino ou digite um código válido, como pt-BR.";
-            TargetPicker.Focus();
+            if (focusInvalid)
+            {
+                TargetPicker.Focus();
+            }
             return false;
         }
 
@@ -26,13 +30,16 @@ public partial class MainWindow
         return true;
     }
 
-    private bool TryReadSourceLanguage(out Language? source)
+    private bool TryReadSourceLanguage(out Language? source, bool focusInvalid = true)
     {
         source = null;
         if (!LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var sourceCode))
         {
             StatusText.Text = "Selecione o idioma de origem ou digite um código válido, como en.";
-            SourcePicker.Focus();
+            if (focusInvalid)
+            {
+                SourcePicker.Focus();
+            }
             return false;
         }
 
@@ -40,32 +47,93 @@ public partial class MainWindow
         return true;
     }
 
-    private async void OnTranslateClick(object sender, RoutedEventArgs e)
+    private void OnRetryTranslationClick(object sender, RoutedEventArgs e) => QueueTextTranslation();
+
+    private void QueueTextTranslation()
     {
-        var engine = _engine;
-        if (engine is null || !TryReadLanguages(out var source, out var target))
+        _pendingTextTranslation?.Cancel();
+        _pendingTextTranslation = null;
+        if (_engine is not { } engine || _image is not null || string.IsNullOrWhiteSpace(OriginalBox.Text))
         {
             return;
         }
 
-        var image = _image;
-        var text = OriginalBox.Text;
-        await RunOperationAsync(image is null ? "Traduzindo…" : "Lendo a imagem com OCR local…", async revision =>
-        {
-            if (image is not null)
-            {
-                text = await ExtractTextAsync(image, source);
-                if (_revision != revision)
-                {
-                    return;
-                }
+        RetryButton.Visibility = Visibility.Collapsed;
+        StatusText.Text = "Aguardando uma pausa na digitação…";
+        var pending = new CancellationTokenSource();
+        _pendingTextTranslation = pending;
+        _ = TranslateAfterPauseAsync(engine, OriginalBox.Text, _revision, pending);
+    }
 
-                StatusText.Text = "Traduzindo o texto reconhecido…";
+    private async Task TranslateAfterPauseAsync(
+        TranslationEngine engine, string text, int revision, CancellationTokenSource pending)
+    {
+        var cancellationToken = pending.Token;
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(650), cancellationToken);
+            if (!TryReadLanguages(out var source, out var target, focusInvalid: false))
+            {
+                return;
             }
 
-            var result = await engine.TranslateAsync(new TranslationRequest(text, source, target));
+            if (string.Equals(source?.Code, target.Code, StringComparison.OrdinalIgnoreCase))
+            {
+                TranslationBox.Text = text;
+                StatusText.Text = "Os idiomas de origem e destino são iguais.";
+                return;
+            }
+
+            StatusText.Text = "Traduzindo o texto completo…";
+            var result = await engine.TranslateAsync(new TranslationRequest(text, source, target), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             await PresentResultAsync(text, result, revision);
-        });
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!cancellationToken.IsCancellationRequested && _revision == revision)
+            {
+                ShowTranslationError(exception);
+                RetryButton.Visibility = Visibility.Visible;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingTextTranslation, pending))
+            {
+                _pendingTextTranslation = null;
+            }
+
+            pending.Dispose();
+        }
+    }
+
+    private void ShowTranslationError(Exception exception)
+    {
+        if (exception.InnerException is not AggregateException aggregate)
+        {
+            StatusText.Text = exception.Message;
+            return;
+        }
+
+        var failures = aggregate.Flatten().InnerExceptions;
+        var unavailable = failures.OfType<LibreTranslateUnavailableException>().FirstOrDefault();
+        if (unavailable is not null)
+        {
+            StatusText.Text = $"LibreTranslate indisponível em {unavailable.Address}. Inicie o serviço ou revise a URL em Configurações.";
+            var fallback = failures.FirstOrDefault(failure => failure is not LibreTranslateUnavailableException);
+            if (fallback is not null)
+            {
+                StatusText.Text += $" Gemini também falhou. {fallback.Message}";
+            }
+
+            return;
+        }
+
+        StatusText.Text = string.Join(" / ", failures.Select(failure => failure.Message));
     }
 
     private async void OnExtractTextClick(object sender, RoutedEventArgs e)
@@ -82,7 +150,7 @@ public partial class MainWindow
             {
                 SetTextInput(text);
                 OriginalBox.Focus();
-                StatusText.Text = "Texto extraído. Revise o conteúdo e selecione Traduzir.";
+                StatusText.Text = "Texto extraído. A tradução é automática e você pode revisar o original.";
             }
         });
     }
@@ -136,39 +204,31 @@ public partial class MainWindow
         {
             if (_revision == revision)
             {
-                var cause = exception.InnerException is AggregateException aggregate
-                    ? string.Join(" / ", aggregate.InnerExceptions.Select(failure => failure.Message))
-                    : exception.Message;
-                StatusText.Text = cause;
+                ShowTranslationError(exception);
             }
         }
         finally
         {
             _busy = false;
-            if (StatusText.Text == ChangedDuringOperation)
-            {
-                StatusText.Text = "Pronto para traduzir.";
-            }
-
             UpdateControls();
         }
     }
 
     private async Task PresentResultAsync(string original, TranslationResult result, int revision)
     {
-        if (_revision == revision)
+        if (_revision != revision)
         {
-            _detectedSource = result.SourceLanguage.Code;
-            if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
-            {
-                OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source ?? _detectedSource);
-            }
-
-            TranslationBox.Text = result.TranslatedText;
-            var provider = result.ProviderId == "gemini" ? "Gemini" : "LibreTranslate";
-            StatusText.Text = $"Tradução concluída com {provider}.";
+            return;
         }
 
+        _detectedSource = result.SourceLanguage.Code;
+        if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
+        {
+            OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source ?? _detectedSource);
+        }
+
+        TranslationBox.Text = result.TranslatedText;
+        StatusText.Text = string.Empty;
         await RecordHistoryAsync(original, result, revision);
     }
 }

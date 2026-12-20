@@ -48,8 +48,35 @@ internal static partial class LanguageChoices
         return char.ToUpper(name[0], Portuguese) + name[1..];
     }
 
-    public static void Initialize(ComboBox picker, bool allowAuto = false) =>
+    public static void Initialize(ComboBox picker, bool allowAuto = false)
+    {
         picker.ItemsSource = allowAuto ? Choices.Prepend(Auto).ToArray() : Choices;
+        string previousText = string.Empty;
+        picker.PreviewMouseLeftButtonDown += (_, args) =>
+        {
+            if (!picker.IsDropDownOpen)
+            {
+                picker.IsDropDownOpen = true;
+                args.Handled = true;
+            }
+        };
+        picker.DropDownOpened += (_, _) =>
+        {
+            previousText = picker.Text;
+            if (picker.Template.FindName("PART_EditableTextBox", picker) is TextBox editor)
+            {
+                editor.Focus();
+                editor.SelectAll();
+            }
+        };
+        picker.DropDownClosed += (_, _) =>
+        {
+            if (!TryGetCode(picker, allowAuto, out _))
+            {
+                picker.Text = previousText;
+            }
+        };
+    }
 
     public static void SetCode(ComboBox picker, string? code)
     {
