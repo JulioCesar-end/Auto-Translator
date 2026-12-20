@@ -51,6 +51,9 @@ Namespaces mirror the folder structure.
 | `src/AutoTranslator.Translation/EngineFactory.cs` | `AutoTranslator.Translation` | Builds the engine with LibreTranslate first and Gemini when a key exists |
 | `src/AutoTranslator.Translation/CommandArguments.cs` | `AutoTranslator.Translation` | CLI argument and input parsing shared by the entry point |
 | `src/AutoTranslator.Cli/Program.cs` | `AutoTranslator.Cli` | Command-line entry point |
+| `src/AutoTranslator.Gui/App.xaml.cs` | `AutoTranslator.Gui` | WPF application entry point |
+| `src/AutoTranslator.Gui/MainWindow.xaml.cs` | `AutoTranslator.Gui` | Tray window: side-by-side columns, translate button, balloon on detection |
+| `src/AutoTranslator.Gui/ClipboardWatcher.cs` | `AutoTranslator.Gui` | `AddClipboardFormatListener` hook that raises text-copied events with retry reads |
 | `tests/AutoTranslator.Translation.Tests/TranslationEngineTests.cs` | `AutoTranslator.Translation.Tests` | Engine fallback, failure, and constructor tests |
 | `tests/AutoTranslator.Translation.Tests/LibreTranslateProviderTests.cs` | `AutoTranslator.Translation.Tests` | LibreTranslate request, response, and error tests |
 | `tests/AutoTranslator.Translation.Tests/GeminiProviderTests.cs` | `AutoTranslator.Translation.Tests` | Gemini request, response, quota, and key tests |

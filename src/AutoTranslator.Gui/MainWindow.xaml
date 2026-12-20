@@ -1,0 +1,82 @@
+﻿<Window x:Class="AutoTranslator.Gui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:notifyIcon="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
+        Title="Auto-Translator"
+        Width="760"
+        Height="440"
+        MinWidth="520"
+        MinHeight="300"
+        Closing="OnClosing"
+        Loaded="OnLoaded">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Grid.Column="0"
+                   FontWeight="SemiBold"
+                   Text="Original" />
+        <TextBlock Grid.Row="0"
+                   Grid.Column="1"
+                   Margin="8,0,0,0"
+                   FontWeight="SemiBold"
+                   Text="Translation" />
+
+        <TextBox x:Name="OriginalBox"
+                 Grid.Row="1"
+                 Grid.Column="0"
+                 Margin="0,4,4,0"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto" />
+        <TextBox x:Name="TranslationBox"
+                 Grid.Row="1"
+                 Grid.Column="1"
+                 Margin="4,4,4,0"
+                 AcceptsReturn="True"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto" />
+
+        <Button x:Name="TranslateButton"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="120"
+                Margin="8,4,0,0"
+                VerticalAlignment="Top"
+                Click="OnTranslateClick"
+                Content="Translate" />
+
+        <StatusBar Grid.Row="2"
+                   Grid.Column="0"
+                   Grid.ColumnSpan="3"
+                   Margin="0,8,0,0">
+            <TextBlock x:Name="StatusText" Text="Ready" />
+        </StatusBar>
+
+        <notifyIcon:TaskbarIcon x:Name="TrayIcon"
+                                ToolTipText="Auto-Translator"
+                                TrayMouseDoubleClick="OnTrayDoubleClick">
+            <notifyIcon:TaskbarIcon.IconSource>
+                <notifyIcon:GeneratedIconSource Background="#FF1F6FEB"
+                                                Foreground="White"
+                                                Text="T" />
+            </notifyIcon:TaskbarIcon.IconSource>
+            <notifyIcon:TaskbarIcon.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Click="OnMenuOpen" Header="Open" />
+                    <MenuItem Click="OnMenuExit" Header="Exit" />
+                </ContextMenu>
+            </notifyIcon:TaskbarIcon.ContextMenu>
+        </notifyIcon:TaskbarIcon>
+    </Grid>
+</Window>

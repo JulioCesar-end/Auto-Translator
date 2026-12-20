@@ -47,6 +47,10 @@ dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```
 
 ```bash
+dotnet run --project src/AutoTranslator.Gui
+```
+
+```bash
 dotnet run --project src/AutoTranslator.Cli -- --to pt-BR "Hello, world"
 dotnet run --project src/AutoTranslator.Cli -- --to en --from pt arquivo.txt
 dotnet run --project src/AutoTranslator.Cli -- --settings config.json --to pt-BR "Hello"
@@ -67,7 +71,7 @@ Auto-Translator/
 │   ├── providers/           # one doc per translation provider
 │   ├── decisions/           # Architecture Decision Records (ADRs)
 │   └── learnings/           # what didn't work, and what did
-├── src/                     # source projects (Core, Translation, Cli)
+├── src/                     # source projects (Core, Translation, Cli, Gui)
 ├── tests/                   # test projects
 ├── AutoTranslator.sln       # solution file
 ├── CONTRIBUTING.md          # scope, workflow, code standards
@@ -89,7 +93,7 @@ Auto-Translator/
 - [x] Solution skeleton (`Core` / `Translation` / `Cli`)
 - [x] Product design and ADRs
 - [x] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
-- [ ] Tray app: clipboard detection, side-by-side window (PR 2)
+- [x] Tray app: clipboard detection, side-by-side window (PR 2)
 - [ ] Screenshot translation via model vision (PR 3)
 - [ ] Options, persisted history (PR 4)
 - [ ] CI workflow on every PR
