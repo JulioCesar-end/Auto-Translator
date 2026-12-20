@@ -12,6 +12,8 @@ public sealed class Settings
 
     public string GeminiModel { get; set; } = GeminiProvider.DefaultModel;
 
+    public string TargetLanguage { get; set; } = "pt-BR";
+
     public async Task LoadAsync(string path, CancellationToken cancellationToken)
     {
         await using var stream = File.OpenRead(path);
@@ -25,6 +27,7 @@ public sealed class Settings
         LibreTranslateEndpoint = loaded.LibreTranslateEndpoint;
         GeminiApiKey = loaded.GeminiApiKey;
         GeminiModel = loaded.GeminiModel;
+        TargetLanguage = loaded.TargetLanguage;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
