@@ -27,6 +27,7 @@ Bug fixes and small refactors do **not** need an ADR.
 | [0001](0001-libretranslate-text-gemini-images.md) | LibreTranslate for text, Gemini for images and fallback | Accepted |
 | [0002](0002-tray-app-manual-trigger.md) | Tray application on WPF with manual translation trigger | Accepted |
 | [0003](0003-credential-manager-key-storage.md) | API keys stored in Windows Credential Manager | Accepted |
+| [0004](0004-local-ocr.md) | Local OCR for screenshots and image files | Accepted |
 
 ## Format reference
 

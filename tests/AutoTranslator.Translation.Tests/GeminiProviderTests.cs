@@ -50,7 +50,10 @@ public sealed class GeminiProviderTests
         });
         var provider = new GeminiProvider(new HttpClient(handler), "key-123");
         var data = new byte[] { 1, 2, 3 };
-        var request = new ImageTranslationRequest(data, "image/png", new Language("pt-BR"));
+        var request = new ImageTranslationRequest(data, "image/png", new Language("pt-BR"))
+        {
+            SourceLanguage = new Language("en"),
+        };
 
         var result = await provider.TranslateImageAsync(request);
 
@@ -59,8 +62,27 @@ public sealed class GeminiProviderTests
         Assert.Contains("\"mime_type\":\"image/png\"", body);
         Assert.Contains(Convert.ToBase64String(data), body);
         Assert.Contains("Extract all visible text", body);
+        Assert.Contains("The source language is en", body);
         Assert.Contains("pt-BR", body);
         Assert.Equal("key-123", captured!.Headers.GetValues("x-goog-api-key").Single());
+    }
+
+    [Fact]
+    public async Task TranslateAsync_UsesExplicitSourceLanguage()
+    {
+        string? body = null;
+        var handler = new StubHandler(async request =>
+        {
+            body = await request.Content!.ReadAsStringAsync();
+            return JsonResponse("""
+                {"candidates":[{"content":{"parts":[{"text":"{\"source_language\":\"ja\",\"translation\":\"Bonjour\"}"}]}}]}
+                """);
+        });
+        var provider = new GeminiProvider(new HttpClient(handler), "key-123");
+
+        await provider.TranslateAsync(new TranslationRequest("こんにちは", new Language("ja"), new Language("fr")));
+
+        Assert.Contains("Translate the text from ja into fr", body);
     }
 
     [Fact]

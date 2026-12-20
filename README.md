@@ -2,21 +2,20 @@
 
 **Auto-Translator** translates text automatically — from the command line or a GUI — using pluggable translation providers behind a single engine.
 
-> **Status**: in development. Product design, ADRs and the first two providers are in place; the tray app comes next (see [Roadmap](#roadmap)).
+> **Status**: the Windows tray app and CLI are in development. See the [roadmap](#roadmap).
 
 ## Features
 
 - Multiple translation providers behind one engine, with fallback between them
 - Automatic language detection
 - Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
-- Screenshot translation through model vision — no local OCR
-- Text runs on a local engine by default, with a free cloud fallback
+- Searchable source and target language selectors with automatic source detection
+- Local OCR for screenshots and image files, with English and Portuguese models included
+- Image translation through Gemini vision when configured and explicitly selected
+- Text runs on a local engine by default, with a cloud fallback when configured
 - Local translation history with a clear button
 - Options for target language, LibreTranslate URL, Gemini model and notifications
-- Batch translation of text and files
-- Caching of previous results (faster runs, fewer API calls)
 - CLI for scripting and a GUI for interactive use
-- Preflight checks before starting a translation run
 
 ## Tech stack
 
@@ -51,6 +50,8 @@ dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```bash
 dotnet run --project src/AutoTranslator.Gui
 ```
+
+In the GUI, choose **Origem** and **Destino**. Use **Detectar idioma** for automatic text detection or type a language code such as `pt-BR`. Select **Adicionar imagem** at the bottom of the source editor or paste an image. Use **Extrair texto (OCR)** to review the text, or select **Traduzir** to recognize and translate it in one step. See [languages and OCR models](docs/languages.md).
 
 ```bash
 dotnet run --project src/AutoTranslator.Cli -- --to pt-BR "Hello, world"
@@ -99,6 +100,7 @@ Auto-Translator/
 - [x] Screenshot translation via model vision (PR 3)
 - [x] Options, persisted history (PR 4)
 - [x] CI workflow on every PR
+- [x] Source and target language selectors and local image OCR
 - [ ] Global hotkey, automatic-translation toggle, caching, batch translation
 
 ## Contributing

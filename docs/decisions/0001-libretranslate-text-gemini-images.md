@@ -3,6 +3,8 @@
 **Date**: 2026-12-20
 **Status**: Accepted
 
+The image workflow was updated by [ADR-0004](0004-local-ocr.md).
+
 ## Context
 
 The product translates two kinds of input: text copied to the clipboard and text inside screenshots. The original roadmap assumed a single classic machine-translation provider. Constraints from the design interview: no paid services and no credit cards, text should keep working without internet, and screenshots must be read without a local OCR pipeline. Candidates researched on 2026-12-20:

@@ -1,6 +1,9 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using AutoTranslator.Core;
 using AutoTranslator.Translation;
@@ -11,127 +14,200 @@ namespace AutoTranslator.Gui;
 
 public partial class MainWindow : Window
 {
+    private const string ChangedDuringOperation = "Entrada alterada. Aguarde a operação atual terminar.";
     private readonly Settings _settings = new();
     private readonly string _dataDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "AutoTranslator");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AutoTranslator");
+    private readonly LocalOcr _ocr;
     private ClipboardWatcher? _watcher;
     private TranslationEngine? _engine;
     private IImageTranslationProvider? _imageTranslator;
     private HistoryStore? _history;
-    private byte[]? _imageBytes;
-    private string _imageMimeType = "image/png";
-    private string? _lastText;
+    private BitmapSource? _image;
+    private string? _detectedSource;
+    private string? _copiedText;
+    private int _revision;
+    private bool _busy;
     private bool _exiting;
 
     public MainWindow()
     {
+        _ocr = new LocalOcr(_dataDirectory);
         InitializeComponent();
+        LanguageChoices.Initialize(SourcePicker, allowAuto: true);
+        LanguageChoices.Initialize(TargetPicker);
+        LanguageChoices.SetCode(SourcePicker, "auto");
+        LanguageChoices.SetCode(TargetPicker, _settings.TargetLanguage);
+        SourcePicker.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(OnLanguagesChanged));
+        TargetPicker.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(OnLanguagesChanged));
+        UpdateControls();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         var settingsPath = Path.Combine(_dataDirectory, "settings.json");
-        var firstRun = !File.Exists(settingsPath);
         try
         {
-            await _settings.LoadAsync(settingsPath, CancellationToken.None);
-        }
-        catch (IOException)
-        {
+            if (File.Exists(settingsPath))
+            {
+                await _settings.LoadAsync(settingsPath, CancellationToken.None);
+                LanguageChoices.SetCode(TargetPicker, _settings.TargetLanguage);
+            }
+
+            ApplySettings();
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Settings: {exception.Message}";
+            _engine = EngineFactory.Create(new Settings());
+            StatusText.Text = $"Não foi possível aplicar as configurações. {exception.Message}";
         }
 
         _history = new HistoryStore(Path.Combine(_dataDirectory, "history.json"));
-        ApplySettings();
-        _watcher = new ClipboardWatcher(this);
-        _watcher.TextCopied += OnTextCopied;
-        _watcher.ImageCopied += OnImageCopied;
-
-        if (firstRun)
+        try
         {
-            MessageBox.Show(
-                this,
-                "Welcome to Auto-Translator.\n\n" +
-                "Text translation needs the LibreTranslate container running.\n" +
-                "Screenshots need a Gemini API key — open Options to set one.",
-                "Auto-Translator",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            _watcher = new ClipboardWatcher(this);
+            _watcher.TextCopied += OnTextCopied;
+            _watcher.ImageCopied += OnImageCopied;
         }
+        catch (InvalidOperationException)
+        {
+            StatusText.Text = "Área de transferência indisponível. Você ainda pode digitar texto ou abrir imagens.";
+        }
+
+        UpdateControls();
     }
 
     private void ApplySettings()
     {
-        var effective = _settings.CopyWithGeminiKey(EffectiveKey());
-        _engine = EngineFactory.Create(effective);
-        _imageTranslator = EngineFactory.CreateImageTranslator(effective);
-    }
-
-    private string EffectiveKey()
-    {
-        var stored = CredentialStore.Read();
-        return string.IsNullOrWhiteSpace(stored) ? _settings.GeminiApiKey : stored;
+        var storedKey = CredentialStore.Read();
+        var effective = _settings.CopyWithGeminiKey(string.IsNullOrWhiteSpace(storedKey) ? _settings.GeminiApiKey : storedKey);
+        var engine = EngineFactory.Create(effective);
+        var imageTranslator = EngineFactory.CreateImageTranslator(effective);
+        _engine = engine;
+        _imageTranslator = imageTranslator;
     }
 
     private void OnTextCopied(string text)
     {
-        if (string.Equals(text, _lastText, StringComparison.Ordinal))
+        var ignored = _copiedText;
+        _copiedText = null;
+        if (text == ignored || (_image is null && OriginalBox.Text == text))
         {
             return;
         }
 
-        _lastText = text;
-        _imageBytes = null;
-        ImageBox.Visibility = Visibility.Collapsed;
-        OriginalBox.Visibility = Visibility.Visible;
-        OriginalBox.Text = text;
-        TranslationBox.Text = string.Empty;
-        StatusText.Text = "Text detected — press Translate";
-        Notify(Preview(text));
+        SetTextInput(text);
+        StatusText.Text = "Texto da área de transferência pronto para traduzir.";
+        Notify(text);
     }
 
     private void OnImageCopied(byte[] png)
     {
-        _lastText = null;
-        ShowImage(png, "image/png");
-        TranslationBox.Text = string.Empty;
-        StatusText.Text = "Screenshot detected — press Translate";
-        Notify("Screenshot detected");
+        _copiedText = null;
+        ShowImage(DecodeImage(png));
+        StatusText.Text = "Captura pronta para OCR ou tradução.";
+        Notify("Captura de tela detectada");
     }
 
     private void Notify(string message)
     {
         if (_settings.ShowNotifications)
         {
-            TrayIcon.ShowNotification("Auto-Translator", message, NotificationIcon.Info);
+            var preview = message.Replace('\r', ' ').Replace('\n', ' ');
+            TrayIcon.ShowNotification("Auto-Translator", preview.Length <= 80 ? preview : preview[..80] + "…", NotificationIcon.Info);
         }
     }
 
-    private void ShowImage(byte[] bytes, string mimeType)
+    private void ShowImage(BitmapSource image)
     {
-        _imageBytes = bytes;
-        _imageMimeType = mimeType;
-        using var stream = new MemoryStream(bytes);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        PreviewImage.Source = bitmap;
-        OriginalBox.Visibility = Visibility.Collapsed;
-        ImageBox.Visibility = Visibility.Visible;
+        _image = image;
+        PreviewImage.Source = image;
+        RefreshInput();
+        InvalidateResult();
+    }
+
+    private void SetTextInput(string text)
+    {
+        _image = null;
+        PreviewImage.Source = null;
+        OriginalBox.Text = text;
+        RefreshInput();
+        InvalidateResult();
+    }
+
+    private void RefreshInput()
+    {
+        ImageBox.Visibility = _image is null ? Visibility.Collapsed : Visibility.Visible;
+        OcrButton.Visibility = ImageBox.Visibility;
+        RemoveImageButton.Visibility = ImageBox.Visibility;
+        OpenImageButton.Content = _image is null ? "_Adicionar imagem" : "_Trocar imagem";
+        OriginalBox.Visibility = _image is null ? Visibility.Visible : Visibility.Collapsed;
+        OriginalHint.Visibility = _image is null && OriginalBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateControls();
+    }
+
+    private void OnOriginalChanged(object sender, TextChangedEventArgs e)
+    {
+        if (OriginalHint is null)
+        {
+            return;
+        }
+
+        OriginalHint.Visibility = _image is null && OriginalBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        InvalidateResult();
+    }
+
+    private void OnLanguagesChanged(object sender, TextChangedEventArgs e)
+    {
+        if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
+        {
+            OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source);
+        }
+
+        if (LanguageChoices.TryGetCode(TargetPicker, allowAuto: false, out var target))
+        {
+            TranslationBox.FlowDirection = LanguageChoices.DirectionFor(target);
+        }
+
+        InvalidateResult();
+    }
+
+    private void InvalidateResult()
+    {
+        _revision++;
+        _detectedSource = null;
+        TranslationBox.Text = string.Empty;
+        StatusText.Text = _busy ? ChangedDuringOperation : "Pronto para traduzir.";
+
+        UpdateControls();
+    }
+
+    private void OnTranslationChanged(object sender, TextChangedEventArgs e)
+    {
+        if (TranslationHint is not null)
+        {
+            TranslationHint.Visibility = TranslationBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateControls();
+        }
+    }
+
+    private void UpdateControls()
+    {
+        TranslateButton.IsEnabled = !_busy && _engine is not null &&
+            (_image is not null || !string.IsNullOrWhiteSpace(OriginalBox.Text));
+        OcrButton.IsEnabled = !_busy && _image is not null;
+        GeminiImageButton.Visibility = _image is null || _imageTranslator is null ? Visibility.Collapsed : Visibility.Visible;
+        GeminiImageButton.IsEnabled = !_busy && _image is not null && _imageTranslator is not null;
+        OptionsButton.IsEnabled = !_busy;
+        CopyButton.IsEnabled = TranslationBox.Text.Length > 0;
+        CopyOriginalButton.IsEnabled = _image is null && !string.IsNullOrWhiteSpace(OriginalBox.Text);
     }
 
     private void OnOpenImageClick(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All files|*.*",
+            Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Todos os arquivos|*.*",
         };
         if (dialog.ShowDialog(this) != true)
         {
@@ -140,107 +216,74 @@ public partial class MainWindow : Window
 
         try
         {
-            var bytes = File.ReadAllBytes(dialog.FileName);
-            ShowImage(bytes, MimeTypeFor(dialog.FileName));
-            TranslationBox.Text = string.Empty;
-            StatusText.Text = $"Image loaded — press Translate ({Path.GetFileName(dialog.FileName)})";
+            ShowImage(DecodeImage(File.ReadAllBytes(dialog.FileName)));
+            StatusText.Text = $"Imagem aberta. {Path.GetFileName(dialog.FileName)}";
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or NotSupportedException or FormatException or ArgumentException)
         {
-            StatusText.Text = $"Could not read image: {exception.Message}";
+            StatusText.Text = $"Não foi possível abrir a imagem. {exception.Message}";
         }
     }
 
-    private static string MimeTypeFor(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    private static BitmapImage DecodeImage(byte[] bytes)
     {
-        ".jpg" or ".jpeg" => "image/jpeg",
-        ".bmp" => "image/bmp",
-        ".gif" => "image/gif",
-        _ => "image/png",
-    };
-
-    private static string Preview(string text)
-    {
-        var singleLine = text.Replace('\r', ' ').Replace('\n', ' ');
-        return singleLine.Length <= 80 ? singleLine : singleLine[..80] + "…";
+        using var stream = new MemoryStream(bytes);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
     }
 
-    private async void OnTranslateClick(object sender, RoutedEventArgs e)
+    private void OnRemoveImageClick(object sender, RoutedEventArgs e)
     {
-        if (_engine is null)
+        SetTextInput(OriginalBox.Text);
+        StatusText.Text = "Imagem removida.";
+    }
+
+    private void OnSwapClick(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadLanguages(out var source, out var target))
         {
             return;
         }
 
-        if (_imageBytes is not null)
+        var sourceCode = source?.Code ?? _detectedSource;
+        if (sourceCode is null or "und")
         {
-            await TranslateImageAsync();
+            StatusText.Text = "Escolha o idioma de origem ou traduza um texto antes de trocar os idiomas.";
             return;
         }
 
-        var text = OriginalBox.Text;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return;
-        }
+        LanguageChoices.SetCode(SourcePicker, target.Code);
+        LanguageChoices.SetCode(TargetPicker, sourceCode);
+        StatusText.Text = "Idiomas trocados.";
+    }
 
-        TranslateButton.IsEnabled = false;
-        StatusText.Text = "Translating...";
+    private void OnCopyOriginalClick(object sender, RoutedEventArgs e) =>
+        CopyText(OriginalBox.Text, "Texto de origem copiado.");
+
+    private void OnCopyResultClick(object sender, RoutedEventArgs e) =>
+        CopyText(TranslationBox.Text, "Tradução copiada.");
+
+    private void CopyText(string text, string status)
+    {
         try
         {
-            var request = new TranslationRequest(text, null, new Language(_settings.TargetLanguage));
-            var result = await _engine.TranslateAsync(request);
-            TranslationBox.Text = result.TranslatedText;
-            StatusText.Text = result.ProviderId == _settings.Provider
-                ? "Done"
-                : $"Done via {result.ProviderId} ({_settings.Provider} unavailable)";
-            await RecordHistoryAsync(text, result.TranslatedText, result.ProviderId);
+            Clipboard.SetText(text);
+            _copiedText = text;
+            StatusText.Text = status;
         }
-        catch (Exception exception)
+        catch (ExternalException)
         {
-            TranslationBox.Text = exception.InnerException?.Message ?? exception.Message;
-            StatusText.Text = "Translation failed — press Translate to retry";
-        }
-        finally
-        {
-            TranslateButton.IsEnabled = true;
+            StatusText.Text = "A área de transferência está ocupada. Tente copiar novamente.";
         }
     }
 
-    private async Task TranslateImageAsync()
-    {
-        if (_imageTranslator is null)
-        {
-            TranslationBox.Text = "Screenshot translation needs a Gemini API key.";
-            StatusText.Text = "Gemini key not configured — open Options";
-            return;
-        }
-
-        TranslateButton.IsEnabled = false;
-        StatusText.Text = "Reading screenshot...";
-        try
-        {
-            var request = new ImageTranslationRequest(
-                _imageBytes!,
-                _imageMimeType,
-                new Language(_settings.TargetLanguage));
-            var result = await _imageTranslator.TranslateImageAsync(request);
-            TranslationBox.Text = result.TranslatedText;
-            StatusText.Text = "Done";
-            await RecordHistoryAsync("Screenshot", result.TranslatedText, result.ProviderId);
-        }
-        catch (Exception exception)
-        {
-            TranslationBox.Text = exception.Message;
-            StatusText.Text = "Translation failed — press Translate to retry";
-        }
-        finally
-        {
-            TranslateButton.IsEnabled = true;
-        }
-    }
-
-    private async Task RecordHistoryAsync(string original, string translation, string providerId)
+    private async Task RecordHistoryAsync(string original, TranslationResult result, int revision)
     {
         if (_history is null)
         {
@@ -249,51 +292,60 @@ public partial class MainWindow : Window
 
         try
         {
-            await _history.AddAsync(new HistoryEntry(DateTimeOffset.Now, original, translation, providerId));
+            await _history.AddAsync(new HistoryEntry(DateTimeOffset.Now, original, result.TranslatedText, result.ProviderId));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = $"History: {exception.Message}";
+            if (_revision == revision)
+            {
+                StatusText.Text = $"Tradução concluída. O histórico não pôde ser salvo. {exception.Message}";
+            }
         }
     }
 
-    private void OnOptionsClick(object sender, RoutedEventArgs e)
+    private async void OnOptionsClick(object sender, RoutedEventArgs e)
     {
+        var previousTarget = _settings.TargetLanguage;
         var dialog = new OptionsWindow(_settings) { Owner = this };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        ApplySettings();
-        SaveSettings();
-    }
-
-    private async void SaveSettings()
-    {
         try
         {
+            ApplySettings();
+            if (_settings.TargetLanguage != previousTarget)
+            {
+                LanguageChoices.SetCode(TargetPicker, _settings.TargetLanguage);
+            }
+
+            UpdateControls();
             await _settings.SaveAsync(Path.Combine(_dataDirectory, "settings.json"), CancellationToken.None);
-            StatusText.Text = "Options saved";
+            StatusText.Text = "Configurações salvas.";
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception)
         {
-            StatusText.Text = $"Could not save options: {exception.Message}";
+            StatusText.Text = $"Não foi possível salvar as configurações. {exception.Message}";
         }
     }
 
     private void OnHistoryClick(object sender, RoutedEventArgs e)
     {
-        if (_history is null)
+        if (_history is not null)
         {
-            return;
+            new HistoryWindow(_history) { Owner = this }.ShowDialog();
         }
-
-        var window = new HistoryWindow(_history) { Owner = this };
-        window.ShowDialog();
     }
 
     private void OnTrayDoubleClick(object sender, RoutedEventArgs e) => ShowAndActivate();
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
     private void OnMenuOpen(object sender, RoutedEventArgs e) => ShowAndActivate();
 

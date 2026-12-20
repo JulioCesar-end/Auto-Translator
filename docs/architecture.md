@@ -49,14 +49,17 @@ Namespaces mirror the folder structure.
 | `src/AutoTranslator.Core/HistoryEntry.cs` | `AutoTranslator.Core` | One persisted translation: timestamp, texts, provider |
 | `src/AutoTranslator.Translation/TranslationEngine.cs` | `AutoTranslator.Translation` | Runs providers in order with fallback on failure |
 | `src/AutoTranslator.Translation/LibreTranslateProvider.cs` | `AutoTranslator.Translation` | Local LibreTranslate client (primary text provider) |
-| `src/AutoTranslator.Translation/GeminiProvider.cs` | `AutoTranslator.Translation` | Gemini REST client with structured JSON output (fallback, vision later) |
+| `src/AutoTranslator.Translation/GeminiProvider.cs` | `AutoTranslator.Translation` | Gemini REST client with structured JSON output for text fallback and vision |
 | `src/AutoTranslator.Translation/Settings.cs` | `AutoTranslator.Translation` | Provider and app settings loaded from and saved to a JSON file |
 | `src/AutoTranslator.Translation/EngineFactory.cs` | `AutoTranslator.Translation` | Builds the engine (LibreTranslate first, Gemini when keyed) and the Gemini vision translator |
 | `src/AutoTranslator.Translation/HistoryStore.cs` | `AutoTranslator.Translation` | Persists recent translations as JSON, capped at 200 entries |
 | `src/AutoTranslator.Translation/CommandArguments.cs` | `AutoTranslator.Translation` | CLI argument and input parsing shared by the entry point |
 | `src/AutoTranslator.Cli/Program.cs` | `AutoTranslator.Cli` | Command-line entry point |
 | `src/AutoTranslator.Gui/App.xaml.cs` | `AutoTranslator.Gui` | WPF application entry point |
-| `src/AutoTranslator.Gui/MainWindow.xaml.cs` | `AutoTranslator.Gui` | Tray window: side-by-side columns, image preview, translate button, balloon on detection |
+| `src/AutoTranslator.Gui/MainWindow.xaml.cs` | `AutoTranslator.Gui` | Tray window, language selectors, side-by-side editors and image preview |
+| `src/AutoTranslator.Gui/MainWindow.Translation.cs` | `AutoTranslator.Gui` | Text translation, local OCR and the explicit Gemini image action |
+| `src/AutoTranslator.Gui/LanguageChoices.cs` | `AutoTranslator.Gui` | Language and locale catalog, manual language tags and text direction |
+| `src/AutoTranslator.Gui/LocalOcr.cs` | `AutoTranslator.Gui` | Local image recognition through Tesseract |
 | `src/AutoTranslator.Gui/ClipboardWatcher.cs` | `AutoTranslator.Gui` | `AddClipboardFormatListener` hook that raises text and screenshot events with retry reads |
 | `src/AutoTranslator.Gui/CredentialStore.cs` | `AutoTranslator.Gui` | Windows Credential Manager read/write for the Gemini key (ADR-0003) |
 | `src/AutoTranslator.Gui/OptionsWindow.xaml.cs` | `AutoTranslator.Gui` | Options dialog: language, endpoint, model, key, notifications |

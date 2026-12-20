@@ -63,5 +63,20 @@ public sealed class LibreTranslateProvider : ITranslationProvider
             Id);
     }
 
-    private static string ToServiceCode(string code) => code.Split('-')[0];
+    private static string ToServiceCode(string code)
+    {
+        var normalized = code.ToLowerInvariant();
+        if (normalized == "pt-br")
+        {
+            return "pb";
+        }
+
+        if (normalized is "zh-tw" or "zh-hk" or "zh-mo" ||
+            normalized == "zh-hant" || normalized.StartsWith("zh-hant-", StringComparison.Ordinal))
+        {
+            return "zt";
+        }
+
+        return normalized.Split('-')[0];
+    }
 }

@@ -1,23 +1,17 @@
 # Supported languages
 
-Every language and locale the translator handles is tracked here.
+## Translation
 
-| Language | Code (BCP-47) | Direction | Status | Notes |
-|---|---|---|---|---|
-| _No languages registered yet_ | | | | |
+Both selectors list one entry per base language. Brazilian and European Portuguese and simplified and traditional Chinese have separate entries. You can also type regional tags such as `fr-CA` or `en-GB`. **Detectar idioma** is available for the source only.
 
-## Status values
+The selectors use Brazilian Portuguese names from [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0), independently of the Windows display language.
 
-| Status | Meaning |
-|---|---|
-| `planned` | Accepted as a goal, not implemented |
-| `in progress` | Being implemented now |
-| `supported` | Works end-to-end, covered by tests |
-| `partial` | Works with known limitations (listed in Notes) |
+Translation coverage depends on the configured provider and installed models. LibreTranslate receives separate codes for Brazilian Portuguese and traditional Chinese, and uses the base language for most other regional tags. Gemini receives the selected language tags. [LibreTranslate supported languages](https://docs.libretranslate.com/guides/supported_languages/)
 
-## Adding a language
+## Image OCR
 
-1. Add a row to the table above.
-2. Add or extend tests for detection and output (encoding, direction, pluralization).
-3. If a new module or file was introduced, update the inventory in [architecture.md](architecture.md).
-4. If the approach changed in a non-obvious way, record it in [learnings/](learnings/README.md).
+The Windows app includes English and Portuguese Tesseract models. For other languages, download the corresponding `.traineddata` from [Tesseract's model repository](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0), put it in `%APPDATA%\AutoTranslator\tessdata` and select the source language. For example, French uses `fra.traineddata` and Japanese uses `jpn.traineddata`.
+
+With **Detectar idioma** selected, OCR uses the Windows display language model when installed and falls back to English. To recognize an image written in a different language, select that language explicitly. The model used to read the image is independent of the target language.
+
+The bundled Portuguese model comes from [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) under the [Apache 2.0 license](../src/AutoTranslator.Gui/tessdata/LICENSE-tessdata-fast.txt).
