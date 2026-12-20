@@ -4,7 +4,7 @@
 
 ## Vision
 
-Detect text copied to the clipboard or present in screenshots automatically, recognize it, and translate it into the app's default language on demand.
+Translate text entered into the editor after a short pause. Images can be opened or pasted deliberately and recognized before translation.
 
 ## Decisions
 
@@ -18,14 +18,14 @@ Detect text copied to the clipboard or present in screenshots automatically, rec
 | 6 | Repository scope | Scope expanded to clipboard monitoring, screenshots and AI vision; recorded here and in ADRs |
 | 7 | Target language | Selectable for each translation, with pt-BR as the default in settings |
 | 8 | Source language | Selectable for each translation. Text supports detection, and local OCR uses the selected or system language model |
-| 9 | Trigger | Detection automatic; translation manual (button; global hotkey deferred) |
-| 10 | Image input | Clipboard images (Win+Shift+S, PrtSc) plus an "open file" button |
+| 9 | Trigger | Automatically translate the full editor contents after a typing pause |
+| 10 | Image input | Open an image or explicitly paste a capture, then extract the text with OCR |
 | 11 | Result display | Side-by-side columns: original \| translation |
 | 12 | UI framework | WPF on .NET 8, tray icon via H.NotifyIcon pinned to 2.3.x |
 | 13 | Key storage | Windows Credential Manager (Gemini key only; LibreTranslate needs none) |
-| 14 | Detection feedback | Tray balloon on each detected copy |
+| 14 | Translation feedback | Show progress and provider availability inside the app |
 | 15 | History | Persisted locally, with a "clear history" button |
-| 16 | LibreTranslate hosting | Docker Desktop (official path); the app health-checks `localhost:5000` and shows setup instructions |
+| 16 | LibreTranslate hosting | Local service via Docker or Python. The app reports connection failures and can retry |
 | 17 | Delivery | Four feature PRs, plus a standalone CI PR |
 | 18 | CI | GitHub Actions: `dotnet build` + `dotnet test` on every PR |
 
@@ -83,5 +83,5 @@ Recorded in ADRs: providers and image pipeline ([ADR-0001](decisions/0001-libret
 - **LibreTranslate**: active project (v1.11.0, Dec 2026); official Windows path is Docker; API `POST localhost:5000/translate` with `source:"auto"` returns the detected language; no key when self-hosted; en↔pt models ≈ 135 MB with `--load-only en,pt`; free public instances are effectively gone (the official one is paid); quality is understandable but literal — weaker than commercial MT and LLMs on idioms and register.
 - **Gemini free tier**: no credit card, Brazil supported; `gemini-3.5-flash-lite` ≈ 500 req/day, `gemini-3.8-flash` ≈ 20/day; vision included; official .NET SDK `Google.GenAI` (v2.6.0, net8.0); structured JSON output supported; model names churn often — keep the model configurable; exhausted limits return HTTP 429 (daily quota resets midnight Pacific).
 - **Tesseract**: local OCR returns editable text and uses models installed per language. Gemini vision remains available for images that are difficult to recognize locally. See [ADR-0004](decisions/0004-local-ocr.md).
-- **Clipboard monitoring**: use `AddClipboardFormatListener` + `WM_CLIPBOARDUPDATE`, read on an STA thread with retry, prefer PNG → CF_DIBV5 → CF_DIB for images.
+- **Clipboard input**: text uses the editor's standard paste action. Images use the **Colar imagem** action.
 - **Tray/WPF on .NET 8**: pin H.NotifyIcon 2.3.x (2.4 targets net10 only); global hotkeys need `RegisterHotKey` plus a message loop (deferred).

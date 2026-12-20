@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -7,28 +6,24 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using AutoTranslator.Core;
 using AutoTranslator.Translation;
-using H.NotifyIcon.Core;
 using Microsoft.Win32;
 
 namespace AutoTranslator.Gui;
 
 public partial class MainWindow : Window
 {
-    private const string ChangedDuringOperation = "Entrada alterada. Aguarde a operação atual terminar.";
     private readonly Settings _settings = new();
     private readonly string _dataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AutoTranslator");
     private readonly LocalOcr _ocr;
-    private ClipboardWatcher? _watcher;
     private TranslationEngine? _engine;
     private IImageTranslationProvider? _imageTranslator;
     private HistoryStore? _history;
     private BitmapSource? _image;
     private string? _detectedSource;
-    private string? _copiedText;
+    private CancellationTokenSource? _pendingTextTranslation;
     private int _revision;
     private bool _busy;
-    private bool _exiting;
 
     public MainWindow()
     {
@@ -40,6 +35,8 @@ public partial class MainWindow : Window
         LanguageChoices.SetCode(TargetPicker, _settings.TargetLanguage);
         SourcePicker.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(OnLanguagesChanged));
         TargetPicker.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(OnLanguagesChanged));
+        SourcePicker.DropDownClosed += OnLanguagesChanged;
+        TargetPicker.DropDownClosed += OnLanguagesChanged;
         UpdateControls();
     }
 
@@ -63,18 +60,7 @@ public partial class MainWindow : Window
         }
 
         _history = new HistoryStore(Path.Combine(_dataDirectory, "history.json"));
-        try
-        {
-            _watcher = new ClipboardWatcher(this);
-            _watcher.TextCopied += OnTextCopied;
-            _watcher.ImageCopied += OnImageCopied;
-        }
-        catch (InvalidOperationException)
-        {
-            StatusText.Text = "Área de transferência indisponível. Você ainda pode digitar texto ou abrir imagens.";
-        }
-
-        UpdateControls();
+        QueueTextTranslation();
     }
 
     private void ApplySettings()
@@ -87,42 +73,12 @@ public partial class MainWindow : Window
         _imageTranslator = imageTranslator;
     }
 
-    private void OnTextCopied(string text)
-    {
-        var ignored = _copiedText;
-        _copiedText = null;
-        if (text == ignored || (_image is null && OriginalBox.Text == text))
-        {
-            return;
-        }
-
-        SetTextInput(text);
-        StatusText.Text = "Texto da área de transferência pronto para traduzir.";
-        Notify(text);
-    }
-
-    private void OnImageCopied(byte[] png)
-    {
-        _copiedText = null;
-        ShowImage(DecodeImage(png));
-        StatusText.Text = "Captura pronta para OCR ou tradução.";
-        Notify("Captura de tela detectada");
-    }
-
-    private void Notify(string message)
-    {
-        if (_settings.ShowNotifications)
-        {
-            var preview = message.Replace('\r', ' ').Replace('\n', ' ');
-            TrayIcon.ShowNotification("Auto-Translator", preview.Length <= 80 ? preview : preview[..80] + "…", NotificationIcon.Info);
-        }
-    }
-
     private void ShowImage(BitmapSource image)
     {
         _image = image;
         PreviewImage.Source = image;
         RefreshInput();
+        ImageBox.Focus();
         InvalidateResult();
     }
 
@@ -130,17 +86,23 @@ public partial class MainWindow : Window
     {
         _image = null;
         PreviewImage.Source = null;
-        OriginalBox.Text = text;
+        if (OriginalBox.Text == text)
+        {
+            InvalidateResult();
+        }
+        else
+        {
+            OriginalBox.Text = text;
+        }
+
         RefreshInput();
-        InvalidateResult();
     }
 
     private void RefreshInput()
     {
         ImageBox.Visibility = _image is null ? Visibility.Collapsed : Visibility.Visible;
         OcrButton.Visibility = ImageBox.Visibility;
-        RemoveImageButton.Visibility = ImageBox.Visibility;
-        OpenImageButton.Content = _image is null ? "_Adicionar imagem" : "_Trocar imagem";
+        OpenImageButton.Visibility = _image is null ? Visibility.Visible : Visibility.Collapsed;
         OriginalBox.Visibility = _image is null ? Visibility.Visible : Visibility.Collapsed;
         OriginalHint.Visibility = _image is null && OriginalBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateControls();
@@ -157,8 +119,13 @@ public partial class MainWindow : Window
         InvalidateResult();
     }
 
-    private void OnLanguagesChanged(object sender, TextChangedEventArgs e)
+    private void OnLanguagesChanged(object? sender, EventArgs e)
     {
+        if (SourcePicker.IsDropDownOpen || TargetPicker.IsDropDownOpen)
+        {
+            return;
+        }
+
         if (LanguageChoices.TryGetCode(SourcePicker, allowAuto: true, out var source))
         {
             OriginalBox.FlowDirection = LanguageChoices.DirectionFor(source);
@@ -177,9 +144,12 @@ public partial class MainWindow : Window
         _revision++;
         _detectedSource = null;
         TranslationBox.Text = string.Empty;
-        StatusText.Text = _busy ? ChangedDuringOperation : "Pronto para traduzir.";
-
+        RetryButton.Visibility = Visibility.Collapsed;
+        StatusText.Text = _image is null
+            ? "Digite ou cole um texto para traduzir."
+            : "Use Extrair texto (OCR) para traduzir a imagem.";
         UpdateControls();
+        QueueTextTranslation();
     }
 
     private void OnTranslationChanged(object sender, TextChangedEventArgs e)
@@ -193,14 +163,56 @@ public partial class MainWindow : Window
 
     private void UpdateControls()
     {
-        TranslateButton.IsEnabled = !_busy && _engine is not null &&
-            (_image is not null || !string.IsNullOrWhiteSpace(OriginalBox.Text));
         OcrButton.IsEnabled = !_busy && _image is not null;
         GeminiImageButton.Visibility = _image is null || _imageTranslator is null ? Visibility.Collapsed : Visibility.Visible;
         GeminiImageButton.IsEnabled = !_busy && _image is not null && _imageTranslator is not null;
         OptionsButton.IsEnabled = !_busy;
         CopyButton.IsEnabled = TranslationBox.Text.Length > 0;
         CopyOriginalButton.IsEnabled = _image is null && !string.IsNullOrWhiteSpace(OriginalBox.Text);
+    }
+
+    private void OnEditorKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.V &&
+            System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            e.Handled = PasteImage(showMissing: false);
+        }
+        else if (_image is not null && e.Key == System.Windows.Input.Key.Back &&
+                 System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+        {
+            OnRemoveImageClick(sender, e);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPasteImageClick(object sender, RoutedEventArgs e) => PasteImage(showMissing: true);
+
+    private bool PasteImage(bool showMissing)
+    {
+        try
+        {
+            var image = Clipboard.GetImage();
+            if (image is null)
+            {
+                if (showMissing)
+                {
+                    StatusText.Text = "A área de transferência não contém uma imagem.";
+                }
+
+                return false;
+            }
+
+            image.Freeze();
+            ShowImage(image);
+            StatusText.Text = "Imagem colada. Use Extrair texto (OCR) para traduzir.";
+            return true;
+        }
+        catch (ExternalException)
+        {
+            StatusText.Text = "A área de transferência está ocupada. Tente colar novamente.";
+            return true;
+        }
     }
 
     private void OnOpenImageClick(object sender, RoutedEventArgs e)
@@ -217,7 +229,7 @@ public partial class MainWindow : Window
         try
         {
             ShowImage(DecodeImage(File.ReadAllBytes(dialog.FileName)));
-            StatusText.Text = $"Imagem aberta. {Path.GetFileName(dialog.FileName)}";
+            StatusText.Text = $"Imagem aberta. Use Extrair texto (OCR). {Path.GetFileName(dialog.FileName)}";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or NotSupportedException or FormatException or ArgumentException)
@@ -241,6 +253,7 @@ public partial class MainWindow : Window
     private void OnRemoveImageClick(object sender, RoutedEventArgs e)
     {
         SetTextInput(OriginalBox.Text);
+        OriginalBox.Focus();
         StatusText.Text = "Imagem removida.";
     }
 
@@ -274,7 +287,6 @@ public partial class MainWindow : Window
         try
         {
             Clipboard.SetText(text);
-            _copiedText = text;
             StatusText.Text = status;
         }
         catch (ExternalException)
@@ -320,8 +332,8 @@ public partial class MainWindow : Window
                 LanguageChoices.SetCode(TargetPicker, _settings.TargetLanguage);
             }
 
-            UpdateControls();
             await _settings.SaveAsync(Path.Combine(_dataDirectory, "settings.json"), CancellationToken.None);
+            InvalidateResult();
             StatusText.Text = "Configurações salvas.";
         }
         catch (Exception exception)
@@ -349,11 +361,7 @@ public partial class MainWindow : Window
 
     private void OnMenuOpen(object sender, RoutedEventArgs e) => ShowAndActivate();
 
-    private void OnMenuExit(object sender, RoutedEventArgs e)
-    {
-        _exiting = true;
-        Application.Current.Shutdown();
-    }
+    private void OnMenuExit(object sender, RoutedEventArgs e) => Close();
 
     private void ShowAndActivate()
     {
@@ -361,16 +369,9 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    private void OnClosing(object? sender, CancelEventArgs e)
+    private void OnClosed(object? sender, EventArgs e)
     {
-        if (_exiting)
-        {
-            _watcher?.Dispose();
-            TrayIcon.Dispose();
-            return;
-        }
-
-        e.Cancel = true;
-        Hide();
+        _pendingTextTranslation?.Cancel();
+        TrayIcon.Dispose();
     }
 }

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Configurações"
-        Icon="pack://application:,,,/AutoTranslator.Gui;component/Assets/Translator.ico"
+        Icon="pack://application:,,,/BMTranslator;component/Assets/BM.ico"
         Width="520"
         SizeToContent="Height"
         ResizeMode="NoResize"
@@ -67,12 +67,8 @@
                      ToolTip="Salva no Gerenciador de Credenciais do Windows. Deixe em branco para manter a chave atual."
                      VerticalAlignment="Center" />
 
-        <CheckBox x:Name="NotificationsBox"
-                  Grid.Row="4"
-                  Grid.Column="0"
-                  Grid.ColumnSpan="2"
-                  Margin="0,0,0,8"
-                  Content="Mostrar notificações da área de transferência" />
+        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Margin="0,2,0,10" TextWrapping="Wrap"
+                   Text="Com uma chave configurada, o Gemini pode receber o texto para tradução automática quando o LibreTranslate falhar." />
 
         <TextBlock x:Name="ErrorText"
                   Grid.Row="5"

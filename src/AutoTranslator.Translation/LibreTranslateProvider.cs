@@ -34,7 +34,7 @@ public sealed class LibreTranslateProvider : ITranslationProvider
             format = "text",
         };
 
-        using var response = await _http.PostAsJsonAsync(_endpoint, payload, JsonOptions, cancellationToken);
+        using var response = await PostAsync(payload, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"LibreTranslate returned HTTP {(int)response.StatusCode}.");
@@ -45,7 +45,9 @@ public sealed class LibreTranslateProvider : ITranslationProvider
             cancellationToken: cancellationToken);
         var root = document.RootElement;
 
-        if (!root.TryGetProperty("translatedText", out var translated))
+        if (!root.TryGetProperty("translatedText", out var translated) ||
+            translated.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(translated.GetString()))
         {
             throw new InvalidOperationException("LibreTranslate response has no translatedText.");
         }
@@ -58,9 +60,26 @@ public sealed class LibreTranslateProvider : ITranslationProvider
         }
 
         return new TranslationResult(
-            translated.GetString() ?? string.Empty,
+            translated.GetString()!,
             new Language(sourceCode ?? "und"),
             Id);
+    }
+
+    private async Task<HttpResponseMessage> PostAsync<T>(T payload, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _http.PostAsJsonAsync(_endpoint, payload, JsonOptions, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.HttpRequestError is
+            HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+        {
+            throw new LibreTranslateUnavailableException(_endpoint, exception);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new LibreTranslateUnavailableException(_endpoint, exception);
+        }
     }
 
     private static string ToServiceCode(string code)

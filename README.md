@@ -8,13 +8,13 @@
 
 - Multiple translation providers behind one engine, with fallback between them
 - Automatic language detection
-- Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
+- Automatic translation of text entered in the editor after a short pause, with explicit paste for clipboard content
 - Searchable source and target language selectors with automatic source detection
 - Local OCR for screenshots and image files, with English and Portuguese models included
 - Image translation through Gemini vision when configured and explicitly selected
 - Text runs on a local engine by default, with a cloud fallback when configured
 - Local translation history with a clear button
-- Options for target language, LibreTranslate URL, Gemini model and notifications
+- Options for target language, LibreTranslate URL and Gemini model
 - CLI for scripting and a GUI for interactive use
 
 ## Tech stack
@@ -51,7 +51,9 @@ dotnet run --project src/AutoTranslator.Cli -- <arguments>
 dotnet run --project src/AutoTranslator.Gui
 ```
 
-In the GUI, choose **Origem** and **Destino**. Use **Detectar idioma** for automatic text detection or type a language code such as `pt-BR`. Select **Adicionar imagem** at the bottom of the source editor or paste an image. Use **Extrair texto (OCR)** to review the text, or select **Traduzir** to recognize and translate it in one step. See [languages and OCR models](docs/languages.md).
+In the GUI, choose **Origem** and **Destino**. Type or paste into the source editor. After a 650 ms pause, the app sends the complete text to the translation engine and updates the result. Use **Adicionar imagem** or **Colar imagem**, then **Extrair texto (OCR)** to put the recognized text into the same automatic flow. Copying elsewhere leaves the editor untouched.
+
+The [local LibreTranslate service](docs/providers/libretranslate.md) must be available for local translation. When a Gemini key is configured, the engine can send text entered in the editor to Gemini if LibreTranslate fails. See [languages and OCR models](docs/languages.md).
 
 ```bash
 dotnet run --project src/AutoTranslator.Cli -- --to pt-BR "Hello, world"
@@ -101,7 +103,8 @@ Auto-Translator/
 - [x] Options, persisted history (PR 4)
 - [x] CI workflow on every PR
 - [x] Source and target language selectors and local image OCR
-- [ ] Global hotkey, automatic-translation toggle, caching, batch translation
+- [x] Automatic editor translation and explicit clipboard paste
+- [ ] Global hotkey, caching, batch translation
 
 ## Contributing
 

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\AutoTranslator.Core\AutoTranslator.Core.csproj" />
@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets/Translator.ico" />
+    <Resource Include="Assets/BM.ico" />
     <EmbeddedResource Include="Assets/LanguageNames.pt-BR.json" LogicalName="LanguageNames.pt-BR.json" WithCulture="false" />
     <Content Include="Assets/LICENSE-unicode.txt"
              CopyToOutputDirectory="PreserveNewest"
@@ -34,7 +34,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <ApplicationIcon>Assets/Translator.ico</ApplicationIcon>
+    <AssemblyName>BMTranslator</AssemblyName>
+    <Product>BM Translator</Product>
+    <ApplicationIcon>Assets/BM.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

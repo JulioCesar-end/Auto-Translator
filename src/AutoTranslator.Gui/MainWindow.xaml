@@ -3,13 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:notifyIcon="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Auto-Translator"
-        Icon="pack://application:,,,/AutoTranslator.Gui;component/Assets/Translator.ico"
+        Title="BM Translator"
+        Icon="pack://application:,,,/BMTranslator;component/Assets/BM.ico"
         Width="1040" Height="680" MinWidth="720" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBrush}" Foreground="{StaticResource InkBrush}"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
-        Closing="OnClosing" Loaded="OnLoaded">
+        Closed="OnClosed" Loaded="OnLoaded">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0"
                             CornerRadius="8" UseAeroCaptionButtons="False" />
@@ -87,24 +87,7 @@
                             Click="OnOptionsClick" Content="_Configurações" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Width="32" Height="32">
-                        <Image.Source>
-                            <DrawingImage>
-                                <DrawingImage.Drawing>
-                                    <DrawingGroup>
-                                        <GeometryDrawing Brush="#A8E5B9">
-                                            <GeometryDrawing.Geometry>
-                                                <RectangleGeometry Rect="0,0,60,60" RadiusX="13.5" RadiusY="13.5" />
-                                            </GeometryDrawing.Geometry>
-                                        </GeometryDrawing>
-                                        <GeometryDrawing Brush="{StaticResource ForestBrush}"
-                                                         Geometry="M16,17 H44 V23 H34 V45 H26 V23 H16 Z" />
-                                    </DrawingGroup>
-                                </DrawingImage.Drawing>
-                            </DrawingImage>
-                        </Image.Source>
-                    </Image>
-                    <TextBlock Text="Auto-Translator" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0"
+                    <TextBlock Text="BM Translator" FontSize="20" FontWeight="SemiBold"
                                Foreground="White" VerticalAlignment="Center" />
                 </StackPanel>
             </DockPanel>
@@ -117,8 +100,6 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,14" LastChildFill="True">
-                <Button DockPanel.Dock="Right" x:Name="TranslateButton" Style="{StaticResource PrimaryButton}"
-                        MinWidth="108" Click="OnTranslateClick" Content="_Traduzir" VerticalAlignment="Center" />
                 <TextBlock Text="Tradutor" FontSize="29" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
 
@@ -151,24 +132,29 @@
                                     <WrapPanel>
                                         <Button x:Name="OpenImageButton" Click="OnOpenImageClick" Content="_Adicionar imagem"
                                                 MinHeight="31" Padding="10,4" Margin="0,0,6,4" />
+                                        <Button Click="OnPasteImageClick" Content="Colar imagem"
+                                                MinHeight="31" Padding="9,4" Margin="0,0,6,4" />
                                         <Button x:Name="OcrButton" Click="OnExtractTextClick" Content="Extrair texto (OCR)"
-                                                MinHeight="31" Padding="9,4" Margin="0,0,6,4" Visibility="Collapsed" />
-                                        <Button x:Name="RemoveImageButton" Click="OnRemoveImageClick" Content="Remover"
                                                 MinHeight="31" Padding="9,4" Margin="0,0,6,4" Visibility="Collapsed" />
                                         <Button x:Name="GeminiImageButton" Click="OnTranslateImageWithGeminiClick"
                                                 Content="Usar Gemini" MinHeight="31" Padding="9,4" Margin="0,0,6,4"
                                                 ToolTip="Envia a imagem ao Gemini para leitura e tradução." Visibility="Collapsed" />
                                     </WrapPanel>
                                 </Border>
-                                <Grid>
+                                <Grid PreviewKeyDown="OnEditorKeyDown">
                                     <TextBox x:Name="OriginalBox" Style="{StaticResource Editor}" TextChanged="OnOriginalChanged"
                                              AutomationProperties.Name="Texto de origem" />
                                     <TextBlock x:Name="OriginalHint" Text="Digite ou cole seu texto."
                                                Foreground="{StaticResource MutedBrush}" Margin="15,13,14,0"
                                                VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" />
-                                    <Border x:Name="ImageBox" Background="{StaticResource CanvasBrush}"
+                                    <Border x:Name="ImageBox" Focusable="True" Background="{StaticResource CanvasBrush}"
                                             CornerRadius="10,10,0,0" Padding="7" Visibility="Collapsed">
-                                        <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="Imagem de origem" />
+                                        <Grid>
+                                            <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="Imagem de origem" />
+                                            <Button Content="×" Click="OnRemoveImageClick" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Width="32" MinHeight="32" Padding="0" FontSize="21" ToolTip="Retirar imagem (Backspace)"
+                                                    AutomationProperties.Name="Retirar imagem" />
+                                        </Grid>
                                     </Border>
                                 </Grid>
                             </DockPanel>
@@ -209,15 +195,26 @@
             </Grid>
 
             <Border Grid.Row="2" Background="{StaticResource MintBrush}" CornerRadius="8" Margin="0,14,0,0" Padding="12,9">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=StatusText}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="RetryButton" Click="OnRetryTranslationClick"
+                            Content="Tentar novamente" Visibility="Collapsed" MinHeight="25" Padding="10,2" Margin="8,0,0,0" />
                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource GreenBrush}"
                              VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock x:Name="StatusText" Text="Pronto para traduzir." TextWrapping="Wrap"
+                    <TextBlock x:Name="StatusText" Text="Digite ou cole um texto para traduzir." TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>
             </Border>
-            <notifyIcon:TaskbarIcon x:Name="TrayIcon" ToolTipText="Auto-Translator" TrayMouseDoubleClick="OnTrayDoubleClick"
-                                   IconSource="pack://application:,,,/AutoTranslator.Gui;component/Assets/Translator.ico">
+            <notifyIcon:TaskbarIcon x:Name="TrayIcon" ToolTipText="BM Translator" TrayMouseDoubleClick="OnTrayDoubleClick"
+                                   IconSource="pack://application:,,,/BMTranslator;component/Assets/BM.ico">
                 <notifyIcon:TaskbarIcon.ContextMenu>
                     <ContextMenu>
                         <MenuItem Click="OnMenuOpen" Header="Abrir" />

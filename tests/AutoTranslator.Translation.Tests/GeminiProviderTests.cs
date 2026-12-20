@@ -98,6 +98,20 @@ public sealed class GeminiProviderTests
     }
 
     [Fact]
+    public async Task TranslateAsync_RejectsTruncatedTranslation()
+    {
+        var handler = new StubHandler(_ => Task.FromResult(JsonResponse("""
+            {"candidates":[{"finishReason":"MAX_TOKENS"}]}
+            """)));
+        var provider = new GeminiProvider(new HttpClient(handler), "key-123");
+
+        var error = await Assert.ThrowsAsync<TranslationException>(() =>
+            provider.TranslateAsync(new TranslationRequest("Hello", null, new Language("pt-BR"))));
+
+        Assert.Contains("output limit", error.Message);
+    }
+
+    [Fact]
     public async Task TranslateAsync_ThrowsOnMalformedEnvelope()
     {
         var handler = new StubHandler(_ => Task.FromResult(JsonResponse("""{"unexpected":true}""")));
