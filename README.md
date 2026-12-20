@@ -94,7 +94,7 @@ Auto-Translator/
 - [x] Product design and ADRs
 - [x] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
 - [x] Tray app: clipboard detection, side-by-side window (PR 2)
-- [ ] Screenshot translation via model vision (PR 3)
+- [x] Screenshot translation via model vision (PR 3)
 - [ ] Options, persisted history (PR 4)
 - [ ] CI workflow on every PR
 - [ ] Global hotkey, automatic-translation toggle, caching, batch translation

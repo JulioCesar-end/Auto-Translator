@@ -5,7 +5,7 @@ using AutoTranslator.Core;
 
 namespace AutoTranslator.Translation;
 
-public sealed class GeminiProvider : ITranslationProvider
+public sealed class GeminiProvider : ITranslationProvider, IImageTranslationProvider
 {
     public const string DefaultModel = "gemini-3.5-flash-lite";
 
@@ -30,6 +30,33 @@ public sealed class GeminiProvider : ITranslationProvider
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var parts = new JsonArray { new JsonObject { ["text"] = BuildTextPrompt(request) } };
+        return await SendAsync(parts, cancellationToken);
+    }
+
+    public async Task<TranslationResult> TranslateImageAsync(
+        ImageTranslationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var parts = new JsonArray
+        {
+            new JsonObject
+            {
+                ["inline_data"] = new JsonObject
+                {
+                    ["mime_type"] = request.MimeType,
+                    ["data"] = Convert.ToBase64String(request.Data),
+                },
+            },
+            new JsonObject { ["text"] = BuildImagePrompt(request.TargetLanguage) },
+        };
+        return await SendAsync(parts, cancellationToken);
+    }
+
+    private async Task<TranslationResult> SendAsync(JsonArray parts, CancellationToken cancellationToken)
+    {
         var body = new JsonObject
         {
             ["contents"] = new JsonArray
@@ -37,7 +64,7 @@ public sealed class GeminiProvider : ITranslationProvider
                 new JsonObject
                 {
                     ["role"] = "user",
-                    ["parts"] = new JsonArray { new JsonObject { ["text"] = BuildPrompt(request) } },
+                    ["parts"] = parts,
                 },
             },
             ["generationConfig"] = new JsonObject
@@ -72,10 +99,15 @@ public sealed class GeminiProvider : ITranslationProvider
         return new TranslationResult(translation.GetString() ?? string.Empty, new Language(sourceCode), Id);
     }
 
-    private static string BuildPrompt(TranslationRequest request) =>
+    private static string BuildTextPrompt(TranslationRequest request) =>
         $"Detect the source language of the text and translate it into {request.TargetLanguage.Code}. " +
         "Return JSON only with keys \"source_language\" (BCP-47 code) and \"translation\". " +
         "Do not add commentary.\n\nText:\n\"\"\"\n" + request.Text + "\n\"\"\"";
+
+    private static string BuildImagePrompt(Language target) =>
+        $"Extract all visible text from the image and translate it into {target.Code}. " +
+        "Return JSON only with keys \"source_language\" (BCP-47 code of the extracted text) and \"translation\". " +
+        "Transcribe only what is visible; mark unreadable text as [unclear] instead of guessing.";
 
     private static JsonObject CreateResponseSchema() => new()
     {

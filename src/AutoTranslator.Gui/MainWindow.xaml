@@ -31,13 +31,21 @@
                    FontWeight="SemiBold"
                    Text="Translation" />
 
-        <TextBox x:Name="OriginalBox"
-                 Grid.Row="1"
-                 Grid.Column="0"
-                 Margin="0,4,4,0"
-                 AcceptsReturn="True"
-                 TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto" />
+        <Grid Grid.Row="1"
+              Grid.Column="0"
+              Margin="0,4,4,0">
+            <TextBox x:Name="OriginalBox"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" />
+            <Border x:Name="ImageBox"
+                    Background="#FF1A1A1A"
+                    BorderBrush="#FF3C3C3C"
+                    BorderThickness="1"
+                    Visibility="Collapsed">
+                <Image x:Name="PreviewImage" Stretch="Uniform" />
+            </Border>
+        </Grid>
         <TextBox x:Name="TranslationBox"
                  Grid.Row="1"
                  Grid.Column="1"
@@ -47,14 +55,20 @@
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto" />
 
-        <Button x:Name="TranslateButton"
-                Grid.Row="1"
-                Grid.Column="2"
-                Width="120"
-                Margin="8,4,0,0"
-                VerticalAlignment="Top"
-                Click="OnTranslateClick"
-                Content="Translate" />
+        <StackPanel Grid.Row="1"
+                    Grid.Column="2"
+                    Margin="8,4,0,0"
+                    VerticalAlignment="Top">
+            <Button x:Name="TranslateButton"
+                    Width="120"
+                    Click="OnTranslateClick"
+                    Content="Translate" />
+            <Button x:Name="OpenImageButton"
+                    Width="120"
+                    Margin="0,8,0,0"
+                    Click="OnOpenImageClick"
+                    Content="Open image..." />
+        </StackPanel>
 
         <StatusBar Grid.Row="2"
                    Grid.Column="0"

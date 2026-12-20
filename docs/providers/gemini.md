@@ -2,7 +2,7 @@
 
 **Provider ID**: `gemini`
 
-Google's Gemini API on the free tier. Two roles: fallback for text when LibreTranslate is unreachable, and the only path for screenshots (vision) in PR 3.
+Google's Gemini API on the free tier. Two roles: fallback for text when LibreTranslate is unreachable, and the vision path that reads and translates screenshots in one call.
 
 ## Supported languages and limits
 
@@ -14,8 +14,9 @@ Google's Gemini API on the free tier. Two roles: fallback for text when LibreTra
 ## Core implementation
 
 - Layer: infrastructure, `AutoTranslator.Translation`.
-- `src/AutoTranslator.Translation/GeminiProvider.cs` implements `ITranslationProvider`.
-- Registered by `EngineFactory.Create` only when a key is configured, after LibreTranslate.
+- `src/AutoTranslator.Translation/GeminiProvider.cs` implements `ITranslationProvider` and `IImageTranslationProvider` (`AutoTranslator.Core`).
+- Text and image calls share one request path: structured JSON output (`responseMimeType` + `responseSchema`), images sent as `inline_data` with base64 content.
+- Registered by `EngineFactory.Create` only when a key is configured, after LibreTranslate; `EngineFactory.CreateImageTranslator` exposes the vision path to the GUI.
 - Plain REST (`POST .../v1beta/models/{model}:generateContent`) with structured JSON output — no SDK dependency.
 
 ## Configuration and credentials
@@ -45,3 +46,4 @@ Google's Gemini API on the free tier. Two roles: fallback for text when LibreTra
 - [ ] Translates a short sample from source to target (valid key, JSON `translation` parsed)
 - [ ] Handles the provider's error responses gracefully (429 → quota message, 401/403 → key message)
 - [ ] Falls back to the next provider on failure (unplug LibreTranslate, translate, expect the Gemini notice)
+- [ ] Reads and translates a screenshot (clipboard capture and open file)
