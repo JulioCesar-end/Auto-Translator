@@ -68,6 +68,14 @@
                     Margin="0,8,0,0"
                     Click="OnOpenImageClick"
                     Content="Open image..." />
+            <Button Width="120"
+                    Margin="0,8,0,0"
+                    Click="OnHistoryClick"
+                    Content="History" />
+            <Button Width="120"
+                    Margin="0,8,0,0"
+                    Click="OnOptionsClick"
+                    Content="Options" />
         </StackPanel>
 
         <StatusBar Grid.Row="2"

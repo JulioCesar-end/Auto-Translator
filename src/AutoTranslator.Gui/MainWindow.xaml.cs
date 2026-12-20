@@ -12,13 +12,13 @@ namespace AutoTranslator.Gui;
 public partial class MainWindow : Window
 {
     private readonly Settings _settings = new();
-    private readonly string _settingsPath = Path.Combine(
+    private readonly string _dataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "AutoTranslator",
-        "settings.json");
+        "AutoTranslator");
     private ClipboardWatcher? _watcher;
     private TranslationEngine? _engine;
     private IImageTranslationProvider? _imageTranslator;
+    private HistoryStore? _history;
     private byte[]? _imageBytes;
     private string _imageMimeType = "image/png";
     private string? _lastText;
@@ -31,11 +31,13 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var settingsPath = Path.Combine(_dataDirectory, "settings.json");
+        var firstRun = !File.Exists(settingsPath);
         try
         {
-            await _settings.LoadAsync(_settingsPath, CancellationToken.None);
+            await _settings.LoadAsync(settingsPath, CancellationToken.None);
         }
-        catch (FileNotFoundException)
+        catch (IOException)
         {
         }
         catch (Exception exception)
@@ -43,11 +45,36 @@ public partial class MainWindow : Window
             StatusText.Text = $"Settings: {exception.Message}";
         }
 
-        _engine = EngineFactory.Create(_settings);
-        _imageTranslator = EngineFactory.CreateImageTranslator(_settings);
+        _history = new HistoryStore(Path.Combine(_dataDirectory, "history.json"));
+        ApplySettings();
         _watcher = new ClipboardWatcher(this);
         _watcher.TextCopied += OnTextCopied;
         _watcher.ImageCopied += OnImageCopied;
+
+        if (firstRun)
+        {
+            MessageBox.Show(
+                this,
+                "Welcome to Auto-Translator.\n\n" +
+                "Text translation needs the LibreTranslate container running.\n" +
+                "Screenshots need a Gemini API key — open Options to set one.",
+                "Auto-Translator",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+    }
+
+    private void ApplySettings()
+    {
+        var effective = _settings.CopyWithGeminiKey(EffectiveKey());
+        _engine = EngineFactory.Create(effective);
+        _imageTranslator = EngineFactory.CreateImageTranslator(effective);
+    }
+
+    private string EffectiveKey()
+    {
+        var stored = CredentialStore.Read();
+        return string.IsNullOrWhiteSpace(stored) ? _settings.GeminiApiKey : stored;
     }
 
     private void OnTextCopied(string text)
@@ -64,7 +91,7 @@ public partial class MainWindow : Window
         OriginalBox.Text = text;
         TranslationBox.Text = string.Empty;
         StatusText.Text = "Text detected — press Translate";
-        TrayIcon.ShowNotification("Auto-Translator", Preview(text), NotificationIcon.Info);
+        Notify(Preview(text));
     }
 
     private void OnImageCopied(byte[] png)
@@ -73,7 +100,15 @@ public partial class MainWindow : Window
         ShowImage(png, "image/png");
         TranslationBox.Text = string.Empty;
         StatusText.Text = "Screenshot detected — press Translate";
-        TrayIcon.ShowNotification("Auto-Translator", "Screenshot detected", NotificationIcon.Info);
+        Notify("Screenshot detected");
+    }
+
+    private void Notify(string message)
+    {
+        if (_settings.ShowNotifications)
+        {
+            TrayIcon.ShowNotification("Auto-Translator", message, NotificationIcon.Info);
+        }
     }
 
     private void ShowImage(byte[] bytes, string mimeType)
@@ -159,6 +194,7 @@ public partial class MainWindow : Window
             StatusText.Text = result.ProviderId == _settings.Provider
                 ? "Done"
                 : $"Done via {result.ProviderId} ({_settings.Provider} unavailable)";
+            await RecordHistoryAsync(text, result.TranslatedText, result.ProviderId);
         }
         catch (Exception exception)
         {
@@ -176,7 +212,7 @@ public partial class MainWindow : Window
         if (_imageTranslator is null)
         {
             TranslationBox.Text = "Screenshot translation needs a Gemini API key.";
-            StatusText.Text = "Gemini key not configured";
+            StatusText.Text = "Gemini key not configured — open Options";
             return;
         }
 
@@ -191,6 +227,7 @@ public partial class MainWindow : Window
             var result = await _imageTranslator.TranslateImageAsync(request);
             TranslationBox.Text = result.TranslatedText;
             StatusText.Text = "Done";
+            await RecordHistoryAsync("Screenshot", result.TranslatedText, result.ProviderId);
         }
         catch (Exception exception)
         {
@@ -201,6 +238,59 @@ public partial class MainWindow : Window
         {
             TranslateButton.IsEnabled = true;
         }
+    }
+
+    private async Task RecordHistoryAsync(string original, string translation, string providerId)
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _history.AddAsync(new HistoryEntry(DateTimeOffset.Now, original, translation, providerId));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = $"History: {exception.Message}";
+        }
+    }
+
+    private void OnOptionsClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OptionsWindow(_settings) { Owner = this };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        ApplySettings();
+        SaveSettings();
+    }
+
+    private async void SaveSettings()
+    {
+        try
+        {
+            await _settings.SaveAsync(Path.Combine(_dataDirectory, "settings.json"), CancellationToken.None);
+            StatusText.Text = "Options saved";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = $"Could not save options: {exception.Message}";
+        }
+    }
+
+    private void OnHistoryClick(object sender, RoutedEventArgs e)
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        var window = new HistoryWindow(_history) { Owner = this };
+        window.ShowDialog();
     }
 
     private void OnTrayDoubleClick(object sender, RoutedEventArgs e) => ShowAndActivate();

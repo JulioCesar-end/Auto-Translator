@@ -11,6 +11,8 @@
 - Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
 - Screenshot translation through model vision — no local OCR
 - Text runs on a local engine by default, with a free cloud fallback
+- Local translation history with a clear button
+- Options for target language, LibreTranslate URL, Gemini model and notifications
 - Batch translation of text and files
 - Caching of previous results (faster runs, fewer API calls)
 - CLI for scripting and a GUI for interactive use
@@ -95,8 +97,8 @@ Auto-Translator/
 - [x] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
 - [x] Tray app: clipboard detection, side-by-side window (PR 2)
 - [x] Screenshot translation via model vision (PR 3)
-- [ ] Options, persisted history (PR 4)
-- [ ] CI workflow on every PR
+- [x] Options, persisted history (PR 4)
+- [x] CI workflow on every PR
 - [ ] Global hotkey, automatic-translation toggle, caching, batch translation
 
 ## Contributing

@@ -73,7 +73,7 @@ Recorded in ADRs: providers and image pipeline ([ADR-0001](decisions/0001-libret
 
 - [ ] Docker Desktop + LibreTranslate container setup (before PR 1 verification)
 - [ ] Gemini API key in AI Studio (no card)
-- [ ] CI workflow — pending its own PR
+- [x] CI workflow — opened as its own PR (`ci/github-actions`)
 - [ ] Global hotkey — deferred after PR 4
 - [ ] LibreTranslate auto-start — deferred
 - [ ] Automatic-translation toggle — deferred

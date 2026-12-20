@@ -23,7 +23,7 @@ Google's Gemini API on the free tier. Two roles: fallback for text when LibreTra
 
 - `GeminiApiKey` — the key from AI Studio (`aistudio.google.com` → Get API key). No credit card required.
 - `GeminiModel` — default `gemini-3.5-flash-lite`; configurable because Google retires model names frequently.
-- The GUI stores the key in Windows Credential Manager (ADR-0003); the CLI reads it from settings, which must never be committed.
+- The GUI stores the key in Windows Credential Manager (ADR-0003), asks for it on first run, and never writes it to `settings.json`; the CLI reads it from settings, which must never be committed.
 
 ## Caching and retry behavior
 
