@@ -11,11 +11,20 @@ public static class EngineFactory
             new LibreTranslateProvider(new HttpClient(), settings.LibreTranslateEndpoint),
         };
 
-        if (!string.IsNullOrWhiteSpace(settings.GeminiApiKey))
+        var gemini = CreateGemini(settings);
+        if (gemini is not null)
         {
-            providers.Add(new GeminiProvider(new HttpClient(), settings.GeminiApiKey, settings.GeminiModel));
+            providers.Add(gemini);
         }
 
         return new TranslationEngine(providers);
     }
+
+    public static IImageTranslationProvider? CreateImageTranslator(Settings settings) =>
+        CreateGemini(settings);
+
+    private static GeminiProvider? CreateGemini(Settings settings) =>
+        string.IsNullOrWhiteSpace(settings.GeminiApiKey)
+            ? null
+            : new GeminiProvider(new HttpClient(), settings.GeminiApiKey, settings.GeminiModel);
 }
