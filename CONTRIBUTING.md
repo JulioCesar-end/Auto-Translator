@@ -92,10 +92,8 @@ dotnet test
 ### Run
 
 ```bash
-dotnet run --project <path-to-cli-project> -- <arguments>
+dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```
-
-> Update the commands above once the final solution layout is in place.
 
 ## Code standards
 

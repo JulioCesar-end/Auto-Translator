@@ -39,7 +39,14 @@ Namespaces mirror the folder structure.
 
 | Path | Namespace | Purpose |
 |---|---|---|
-| _No source modules yet — add a row when the first project is created_ | | |
+| `src/AutoTranslator.Core/Language.cs` | `AutoTranslator.Core` | Language value object (BCP-47 code) |
+| `src/AutoTranslator.Core/TranslationRequest.cs` | `AutoTranslator.Core` | Translation input: text, source language, target language |
+| `src/AutoTranslator.Core/TranslationResult.cs` | `AutoTranslator.Core` | Translation output: text, source language, provider id |
+| `src/AutoTranslator.Core/ITranslationProvider.cs` | `AutoTranslator.Core` | Provider contract implemented by infrastructure |
+| `src/AutoTranslator.Core/TranslationException.cs` | `AutoTranslator.Core` | Raised when no provider can produce a translation |
+| `src/AutoTranslator.Translation/TranslationEngine.cs` | `AutoTranslator.Translation` | Runs providers in order with fallback on failure |
+| `src/AutoTranslator.Cli/Program.cs` | `AutoTranslator.Cli` | Command-line entry point |
+| `tests/AutoTranslator.Translation.Tests/TranslationEngineTests.cs` | `AutoTranslator.Translation.Tests` | Engine fallback, failure, and constructor tests |
 
 ## Code standards that shape this architecture
 
