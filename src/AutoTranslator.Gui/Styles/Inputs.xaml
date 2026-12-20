@@ -17,7 +17,7 @@
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="FieldSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
-                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            SnapsToDevicePixels="True">
                         <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                       HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
@@ -55,7 +55,7 @@
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="FieldSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
-                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            SnapsToDevicePixels="True">
                         <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
