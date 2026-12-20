@@ -11,6 +11,8 @@
 - Clipboard monitoring: copied text and screenshots are detected in the background, translation on demand
 - Screenshot translation through model vision — no local OCR
 - Text runs on a local engine by default, with a free cloud fallback
+- Local translation history with a clear button
+- Options for target language, LibreTranslate URL, Gemini model and notifications
 - Batch translation of text and files
 - Caching of previous results (faster runs, fewer API calls)
 - CLI for scripting and a GUI for interactive use
@@ -47,6 +49,10 @@ dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```
 
 ```bash
+dotnet run --project src/AutoTranslator.Gui
+```
+
+```bash
 dotnet run --project src/AutoTranslator.Cli -- --to pt-BR "Hello, world"
 dotnet run --project src/AutoTranslator.Cli -- --to en --from pt arquivo.txt
 dotnet run --project src/AutoTranslator.Cli -- --settings config.json --to pt-BR "Hello"
@@ -67,7 +73,7 @@ Auto-Translator/
 │   ├── providers/           # one doc per translation provider
 │   ├── decisions/           # Architecture Decision Records (ADRs)
 │   └── learnings/           # what didn't work, and what did
-├── src/                     # source projects (Core, Translation, Cli)
+├── src/                     # source projects (Core, Translation, Cli, Gui)
 ├── tests/                   # test projects
 ├── AutoTranslator.sln       # solution file
 ├── CONTRIBUTING.md          # scope, workflow, code standards
@@ -89,10 +95,10 @@ Auto-Translator/
 - [x] Solution skeleton (`Core` / `Translation` / `Cli`)
 - [x] Product design and ADRs
 - [x] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
-- [ ] Tray app: clipboard detection, side-by-side window (PR 2)
-- [ ] Screenshot translation via model vision (PR 3)
-- [ ] Options, persisted history (PR 4)
-- [ ] CI workflow on every PR
+- [x] Tray app: clipboard detection, side-by-side window (PR 2)
+- [x] Screenshot translation via model vision (PR 3)
+- [x] Options, persisted history (PR 4)
+- [x] CI workflow on every PR
 - [ ] Global hotkey, automatic-translation toggle, caching, batch translation
 
 ## Contributing

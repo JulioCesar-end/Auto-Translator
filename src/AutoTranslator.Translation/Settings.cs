@@ -4,6 +4,8 @@ namespace AutoTranslator.Translation;
 
 public sealed class Settings
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public string Provider { get; set; } = "libretranslate";
 
     public string LibreTranslateEndpoint { get; set; } = "http://127.0.0.1:5000";
@@ -11,6 +13,10 @@ public sealed class Settings
     public string GeminiApiKey { get; set; } = string.Empty;
 
     public string GeminiModel { get; set; } = GeminiProvider.DefaultModel;
+
+    public string TargetLanguage { get; set; } = "pt-BR";
+
+    public bool ShowNotifications { get; set; } = true;
 
     public async Task LoadAsync(string path, CancellationToken cancellationToken)
     {
@@ -25,7 +31,29 @@ public sealed class Settings
         LibreTranslateEndpoint = loaded.LibreTranslateEndpoint;
         GeminiApiKey = loaded.GeminiApiKey;
         GeminiModel = loaded.GeminiModel;
+        TargetLanguage = loaded.TargetLanguage;
+        ShowNotifications = loaded.ShowNotifications;
     }
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    public async Task SaveAsync(string path, CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        await using var stream = File.Create(path);
+        await JsonSerializer.SerializeAsync(stream, this, JsonOptions, cancellationToken);
+    }
+
+    public Settings CopyWithGeminiKey(string key) => new()
+    {
+        Provider = Provider,
+        LibreTranslateEndpoint = LibreTranslateEndpoint,
+        GeminiApiKey = key,
+        GeminiModel = GeminiModel,
+        TargetLanguage = TargetLanguage,
+        ShowNotifications = ShowNotifications,
+    };
 }

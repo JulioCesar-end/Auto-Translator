@@ -35,6 +35,35 @@ public sealed class GeminiProviderTests
     }
 
     [Fact]
+    public async Task TranslateImageAsync_SendsInlineImageAndReturnsResult()
+    {
+        HttpRequestMessage? captured = null;
+        string? body = null;
+        var handler = new StubHandler(async request =>
+        {
+            captured = request;
+            body = await request.Content!.ReadAsStringAsync();
+            var envelope = """
+                {"candidates":[{"content":{"parts":[{"text":"{\"source_language\":\"en\",\"translation\":\"Olá\"}"}]}}]}
+                """;
+            return JsonResponse(envelope);
+        });
+        var provider = new GeminiProvider(new HttpClient(handler), "key-123");
+        var data = new byte[] { 1, 2, 3 };
+        var request = new ImageTranslationRequest(data, "image/png", new Language("pt-BR"));
+
+        var result = await provider.TranslateImageAsync(request);
+
+        Assert.Equal("Olá", result.TranslatedText);
+        Assert.Equal("gemini", result.ProviderId);
+        Assert.Contains("\"mime_type\":\"image/png\"", body);
+        Assert.Contains(Convert.ToBase64String(data), body);
+        Assert.Contains("Extract all visible text", body);
+        Assert.Contains("pt-BR", body);
+        Assert.Equal("key-123", captured!.Headers.GetValues("x-goog-api-key").Single());
+    }
+
+    [Fact]
     public async Task TranslateAsync_DescribesQuotaError()
     {
         var handler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage((HttpStatusCode)429)));
