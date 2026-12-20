@@ -7,10 +7,34 @@
 
   <ItemGroup>
     <PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.2" />
+    <PackageReference Include="Tesseract" Version="5.2.0" />
+    <PackageReference Include="Tesseract.Data.English" Version="4.0.0" GeneratePathProperty="true" ExcludeAssets="build" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PkgTesseract_Data_English)' != ''">
+    <Content Include="$(PkgTesseract_Data_English)/build/tessdata/eng.traineddata"
+             Link="tessdata\eng.traineddata"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets/Translator.ico" />
+    <EmbeddedResource Include="Assets/LanguageNames.pt-BR.json" LogicalName="LanguageNames.pt-BR.json" WithCulture="false" />
+    <Content Include="Assets/LICENSE-unicode.txt"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="tessdata/por.traineddata"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="tessdata/LICENSE-tessdata-fast.txt"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets/Translator.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

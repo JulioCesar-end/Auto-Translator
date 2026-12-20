@@ -2,11 +2,11 @@
 
 **Provider ID**: `gemini`
 
-Google's Gemini API on the free tier. Two roles: fallback for text when LibreTranslate is unreachable, and the vision path that reads and translates screenshots in one call.
+Google's Gemini API provides the fallback for text and the optional **Usar Gemini** image action in the desktop app.
 
 ## Supported languages and limits
 
-- Any target language; source language is detected by the model (returned as `source_language`).
+- Requests include the target language tag and the selected source language tag when provided. In automatic mode, the model detects the source and returns it as `source_language`.
 - Free-tier rate limits (per project, as of Dec 2026): `gemini-3.5-flash-lite` ≈ 10–15 requests/min and ≈ 500/day; `gemini-3.8-flash` ≈ 5/day and 20/day — the reason Flash-Lite is the default.
 - Exceeding the limit returns HTTP 429; the provider reports it as a daily-quota message (resets midnight Pacific).
 - Vision (image input) is included on the free tier.
@@ -23,7 +23,7 @@ Google's Gemini API on the free tier. Two roles: fallback for text when LibreTra
 
 - `GeminiApiKey` — the key from AI Studio (`aistudio.google.com` → Get API key). No credit card required.
 - `GeminiModel` — default `gemini-3.5-flash-lite`; configurable because Google retires model names frequently.
-- The GUI stores the key in Windows Credential Manager (ADR-0003), asks for it on first run, and never writes it to `settings.json`; the CLI reads it from settings, which must never be committed.
+- The GUI accepts the key in **Configurações** and stores it in Windows Credential Manager (ADR-0003). The CLI reads it from settings, which must stay out of the repository.
 
 ## Caching and retry behavior
 

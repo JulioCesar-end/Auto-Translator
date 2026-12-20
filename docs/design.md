@@ -13,11 +13,11 @@ Detect text copied to the clipboard or present in screenshots automatically, rec
 | 1 | Platform | Windows 10 and 11 only |
 | 2 | Product shape | Tray application running in the background; the CLI stays on the same engine |
 | 3 | Text translation | LibreTranslate running locally (Docker) as primary; Gemini free tier as automatic fallback with a notice |
-| 4 | Image translation | Gemini free tier: one call reads and translates the screenshot; no local OCR component |
-| 5 | Connectivity | Text works offline; images and the fallback require internet |
+| 4 | Image translation | Local Tesseract recognition feeds the text engine. Gemini vision is available as an explicit action when configured |
+| 5 | Connectivity | OCR and LibreTranslate can run locally. Gemini translation requires internet |
 | 6 | Repository scope | Scope expanded to clipboard monitoring, screenshots and AI vision; recorded here and in ADRs |
-| 7 | Target language | Always the app default (pt-BR, configurable in options) |
-| 8 | Source language | Auto-detected (LibreTranslate `source:"auto"` for text, Gemini for images), with manual override |
+| 7 | Target language | Selectable for each translation, with pt-BR as the default in settings |
+| 8 | Source language | Selectable for each translation. Text supports detection, and local OCR uses the selected or system language model |
 | 9 | Trigger | Detection automatic; translation manual (button; global hotkey deferred) |
 | 10 | Image input | Clipboard images (Win+Shift+S, PrtSc) plus an "open file" button |
 | 11 | Result display | Side-by-side columns: original \| translation |
@@ -82,6 +82,6 @@ Recorded in ADRs: providers and image pipeline ([ADR-0001](decisions/0001-libret
 
 - **LibreTranslate**: active project (v1.11.0, Dec 2026); official Windows path is Docker; API `POST localhost:5000/translate` with `source:"auto"` returns the detected language; no key when self-hosted; en↔pt models ≈ 135 MB with `--load-only en,pt`; free public instances are effectively gone (the official one is paid); quality is understandable but literal — weaker than commercial MT and LLMs on idioms and register.
 - **Gemini free tier**: no credit card, Brazil supported; `gemini-3.5-flash-lite` ≈ 500 req/day, `gemini-3.8-flash` ≈ 20/day; vision included; official .NET SDK `Google.GenAI` (v2.6.0, net8.0); structured JSON output supported; model names churn often — keep the model configurable; exhausted limits return HTTP 429 (daily quota resets midnight Pacific).
-- **Windows.Media.Ocr / Tesseract**: rejected for images — per-language OCR packs and weak small/stylized text (Windows), maintenance-mode .NET package and preprocessing (Tesseract); model vision won on quality with a single integration.
+- **Tesseract**: local OCR returns editable text and uses models installed per language. Gemini vision remains available for images that are difficult to recognize locally. See [ADR-0004](decisions/0004-local-ocr.md).
 - **Clipboard monitoring**: use `AddClipboardFormatListener` + `WM_CLIPBOARDUPDATE`, read on an STA thread with retry, prefer PNG → CF_DIBV5 → CF_DIB for images.
 - **Tray/WPF on .NET 8**: pin H.NotifyIcon 2.3.x (2.4 targets net10 only); global hotkeys need `RegisterHotKey` plus a message loop (deferred).

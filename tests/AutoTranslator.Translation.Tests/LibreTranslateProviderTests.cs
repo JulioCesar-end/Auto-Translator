@@ -28,7 +28,24 @@ public sealed class LibreTranslateProviderTests
         Assert.Equal(HttpMethod.Post, captured!.Method);
         Assert.Contains("\"q\":\"Hello\"", body);
         Assert.Contains("\"source\":\"auto\"", body);
-        Assert.Contains("\"target\":\"pt\"", body);
+        Assert.Contains("\"target\":\"pb\"", body);
+    }
+
+    [Fact]
+    public async Task TranslateAsync_PreservesTraditionalChineseOnBothSides()
+    {
+        string? body = null;
+        var handler = new StubHandler(async request =>
+        {
+            body = await request.Content!.ReadAsStringAsync();
+            return JsonResponse("""{"translatedText":"你好"}""");
+        });
+        var provider = new LibreTranslateProvider(new HttpClient(handler));
+
+        await provider.TranslateAsync(new TranslationRequest("你好", new Language("zh-Hant-HK"), new Language("zh-TW")));
+
+        Assert.Contains("\"source\":\"zt\"", body);
+        Assert.Contains("\"target\":\"zt\"", body);
     }
 
     [Fact]

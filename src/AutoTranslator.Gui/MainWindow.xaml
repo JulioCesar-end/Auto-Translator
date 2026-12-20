@@ -1,104 +1,230 @@
-﻿<Window x:Class="AutoTranslator.Gui.MainWindow"
+<Window x:Class="AutoTranslator.Gui.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:notifyIcon="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Auto-Translator"
-        Width="760"
-        Height="440"
-        MinWidth="520"
-        MinHeight="300"
-        Closing="OnClosing"
-        Loaded="OnLoaded">
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+        Icon="pack://application:,,,/AutoTranslator.Gui;component/Assets/Translator.ico"
+        Width="1040" Height="680" MinWidth="720" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource CanvasBrush}" Foreground="{StaticResource InkBrush}"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
+        Closing="OnClosing" Loaded="OnLoaded">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="8" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="Editor" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+        <Style x:Key="EditorFrame" TargetType="Border">
+            <Setter Property="Background" Value="#FBFEFC" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource FocusLineBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WhiteBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1,1,1,2" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Padding" Value="18" />
+        </Style>
+        <Style x:Key="PanelLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource ForestBrush}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </Window.Resources>
 
-        <TextBlock Grid.Row="0"
-                   Grid.Column="0"
-                   FontWeight="SemiBold"
-                   Text="Original" />
-        <TextBlock Grid.Row="0"
-                   Grid.Column="1"
-                   Margin="8,0,0,0"
-                   FontWeight="SemiBold"
-                   Text="Translation" />
+    <DockPanel LastChildFill="True" Background="{StaticResource CanvasBrush}">
+        <Border DockPanel.Dock="Top" Background="{StaticResource ForestBrush}" Height="58"
+                Padding="22,0,7,0" BorderBrush="#36785B" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Content="&#xE921;"
+                            ToolTip="Minimizar" AutomationProperties.Name="Minimizar" Click="OnMinimizeClick" />
+                    <Button x:Name="MaximizeButton" Click="OnMaximizeClick">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                                <Setter Property="Content" Value="&#xE922;" />
+                                <Setter Property="ToolTip" Value="Maximizar" />
+                                <Setter Property="AutomationProperties.Name" Value="Maximizar" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                 Value="Maximized">
+                                        <Setter Property="Content" Value="&#xE923;" />
+                                        <Setter Property="ToolTip" Value="Restaurar" />
+                                        <Setter Property="AutomationProperties.Name" Value="Restaurar" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;"
+                            ToolTip="Fechar" AutomationProperties.Name="Fechar" Click="OnCloseClick" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource HeaderButton}" Click="OnHistoryClick" Content="_Histórico" />
+                    <Button x:Name="OptionsButton" Style="{StaticResource HeaderButton}" Margin="6,0,0,0"
+                            Click="OnOptionsClick" Content="_Configurações" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Width="32" Height="32">
+                        <Image.Source>
+                            <DrawingImage>
+                                <DrawingImage.Drawing>
+                                    <DrawingGroup>
+                                        <GeometryDrawing Brush="#A8E5B9">
+                                            <GeometryDrawing.Geometry>
+                                                <RectangleGeometry Rect="0,0,60,60" RadiusX="13.5" RadiusY="13.5" />
+                                            </GeometryDrawing.Geometry>
+                                        </GeometryDrawing>
+                                        <GeometryDrawing Brush="{StaticResource ForestBrush}"
+                                                         Geometry="M16,17 H44 V23 H34 V45 H26 V23 H16 Z" />
+                                    </DrawingGroup>
+                                </DrawingImage.Drawing>
+                            </DrawingImage>
+                        </Image.Source>
+                    </Image>
+                    <TextBlock Text="Auto-Translator" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0"
+                               Foreground="White" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <Grid Grid.Row="1"
-              Grid.Column="0"
-              Margin="0,4,4,0">
-            <TextBox x:Name="OriginalBox"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     VerticalScrollBarVisibility="Auto" />
-            <Border x:Name="ImageBox"
-                    Background="#FF1A1A1A"
-                    BorderBrush="#FF3C3C3C"
-                    BorderThickness="1"
-                    Visibility="Collapsed">
-                <Image x:Name="PreviewImage" Stretch="Uniform" />
+        <Grid Margin="28,22,28,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,14" LastChildFill="True">
+                <Button DockPanel.Dock="Right" x:Name="TranslateButton" Style="{StaticResource PrimaryButton}"
+                        MinWidth="108" Click="OnTranslateClick" Content="_Traduzir" VerticalAlignment="Center" />
+                <TextBlock Text="Tradutor" FontSize="29" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="54" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Panel}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" x:Name="CopyOriginalButton" Click="OnCopyOriginalClick" Content="Copiar"
+                                    Padding="10,2" MinHeight="25" Margin="4,0,0,7" IsEnabled="False"
+                                    AutomationProperties.Name="Copiar texto de origem" />
+                            <Label Style="{StaticResource PanelLabel}" Content="_Origem" Target="{Binding ElementName=SourcePicker}" />
+                        </DockPanel>
+                        <ComboBox x:Name="SourcePicker" Grid.Row="1" Style="{StaticResource LanguagePicker}"
+                                  ToolTip="Selecione um idioma ou digite um código, como en ou pt-BR." />
+                        <Border Grid.Row="2" Style="{StaticResource EditorFrame}" Margin="0,12,0,0">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Bottom" Background="#EFF8F2" BorderBrush="{StaticResource LineBrush}"
+                                        BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="9,6,3,2">
+                                    <WrapPanel>
+                                        <Button x:Name="OpenImageButton" Click="OnOpenImageClick" Content="_Adicionar imagem"
+                                                MinHeight="31" Padding="10,4" Margin="0,0,6,4" />
+                                        <Button x:Name="OcrButton" Click="OnExtractTextClick" Content="Extrair texto (OCR)"
+                                                MinHeight="31" Padding="9,4" Margin="0,0,6,4" Visibility="Collapsed" />
+                                        <Button x:Name="RemoveImageButton" Click="OnRemoveImageClick" Content="Remover"
+                                                MinHeight="31" Padding="9,4" Margin="0,0,6,4" Visibility="Collapsed" />
+                                        <Button x:Name="GeminiImageButton" Click="OnTranslateImageWithGeminiClick"
+                                                Content="Usar Gemini" MinHeight="31" Padding="9,4" Margin="0,0,6,4"
+                                                ToolTip="Envia a imagem ao Gemini para leitura e tradução." Visibility="Collapsed" />
+                                    </WrapPanel>
+                                </Border>
+                                <Grid>
+                                    <TextBox x:Name="OriginalBox" Style="{StaticResource Editor}" TextChanged="OnOriginalChanged"
+                                             AutomationProperties.Name="Texto de origem" />
+                                    <TextBlock x:Name="OriginalHint" Text="Digite ou cole seu texto."
+                                               Foreground="{StaticResource MutedBrush}" Margin="15,13,14,0"
+                                               VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" />
+                                    <Border x:Name="ImageBox" Background="{StaticResource CanvasBrush}"
+                                            CornerRadius="10,10,0,0" Padding="7" Visibility="Collapsed">
+                                        <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="Imagem de origem" />
+                                    </Border>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Button x:Name="SwapButton" Grid.Column="1" Width="38" Height="36"
+                        Padding="0" VerticalAlignment="Top" Margin="0,50,0,0"
+                        FontSize="20" Content="⇄" Click="OnSwapClick"
+                        ToolTip="Trocar idiomas de origem e destino" AutomationProperties.Name="Trocar idiomas" />
+
+                <Border Grid.Column="2" Style="{StaticResource Panel}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" x:Name="CopyButton" Click="OnCopyResultClick" Content="_Copiar"
+                                    Padding="10,2" MinHeight="25" Margin="4,0,0,7" IsEnabled="False" />
+                            <Label Style="{StaticResource PanelLabel}" Content="_Destino" Target="{Binding ElementName=TargetPicker}" />
+                        </DockPanel>
+                        <ComboBox x:Name="TargetPicker" Grid.Row="1" Style="{StaticResource LanguagePicker}"
+                                  ToolTip="Selecione um idioma ou digite um código, como es ou pt-BR." />
+                        <Border Grid.Row="2" Style="{StaticResource EditorFrame}" Margin="0,12,0,0">
+                            <Grid>
+                                <TextBox x:Name="TranslationBox" Style="{StaticResource Editor}" IsReadOnly="True"
+                                         TextChanged="OnTranslationChanged" AutomationProperties.Name="Texto traduzido" />
+                                <TextBlock x:Name="TranslationHint" Text="A tradução aparece aqui."
+                                           Foreground="{StaticResource MutedBrush}" Margin="15,13,14,0"
+                                           VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="2" Background="{StaticResource MintBrush}" CornerRadius="8" Margin="0,14,0,0" Padding="12,9">
+                <DockPanel>
+                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource GreenBrush}"
+                             VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock x:Name="StatusText" Text="Pronto para traduzir." TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
             </Border>
+            <notifyIcon:TaskbarIcon x:Name="TrayIcon" ToolTipText="Auto-Translator" TrayMouseDoubleClick="OnTrayDoubleClick"
+                                   IconSource="pack://application:,,,/AutoTranslator.Gui;component/Assets/Translator.ico">
+                <notifyIcon:TaskbarIcon.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Click="OnMenuOpen" Header="Abrir" />
+                        <MenuItem Click="OnMenuExit" Header="Sair" />
+                    </ContextMenu>
+                </notifyIcon:TaskbarIcon.ContextMenu>
+            </notifyIcon:TaskbarIcon>
         </Grid>
-        <TextBox x:Name="TranslationBox"
-                 Grid.Row="1"
-                 Grid.Column="1"
-                 Margin="4,4,4,0"
-                 AcceptsReturn="True"
-                 IsReadOnly="True"
-                 TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto" />
-
-        <StackPanel Grid.Row="1"
-                    Grid.Column="2"
-                    Margin="8,4,0,0"
-                    VerticalAlignment="Top">
-            <Button x:Name="TranslateButton"
-                    Width="120"
-                    Click="OnTranslateClick"
-                    Content="Translate" />
-            <Button x:Name="OpenImageButton"
-                    Width="120"
-                    Margin="0,8,0,0"
-                    Click="OnOpenImageClick"
-                    Content="Open image..." />
-            <Button Width="120"
-                    Margin="0,8,0,0"
-                    Click="OnHistoryClick"
-                    Content="History" />
-            <Button Width="120"
-                    Margin="0,8,0,0"
-                    Click="OnOptionsClick"
-                    Content="Options" />
-        </StackPanel>
-
-        <StatusBar Grid.Row="2"
-                   Grid.Column="0"
-                   Grid.ColumnSpan="3"
-                   Margin="0,8,0,0">
-            <TextBlock x:Name="StatusText" Text="Ready" />
-        </StatusBar>
-
-        <notifyIcon:TaskbarIcon x:Name="TrayIcon"
-                                ToolTipText="Auto-Translator"
-                                TrayMouseDoubleClick="OnTrayDoubleClick">
-            <notifyIcon:TaskbarIcon.IconSource>
-                <notifyIcon:GeneratedIconSource Background="#FF1F6FEB"
-                                                Foreground="White"
-                                                Text="T" />
-            </notifyIcon:TaskbarIcon.IconSource>
-            <notifyIcon:TaskbarIcon.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Click="OnMenuOpen" Header="Open" />
-                    <MenuItem Click="OnMenuExit" Header="Exit" />
-                </ContextMenu>
-            </notifyIcon:TaskbarIcon.ContextMenu>
-        </notifyIcon:TaskbarIcon>
-    </Grid>
+    </DockPanel>
 </Window>

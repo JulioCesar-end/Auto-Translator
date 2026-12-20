@@ -50,7 +50,7 @@ public sealed class GeminiProvider : ITranslationProvider, IImageTranslationProv
                     ["data"] = Convert.ToBase64String(request.Data),
                 },
             },
-            new JsonObject { ["text"] = BuildImagePrompt(request.TargetLanguage) },
+            new JsonObject { ["text"] = BuildImagePrompt(request) },
         };
         return await SendAsync(parts, cancellationToken);
     }
@@ -100,12 +100,17 @@ public sealed class GeminiProvider : ITranslationProvider, IImageTranslationProv
     }
 
     private static string BuildTextPrompt(TranslationRequest request) =>
-        $"Detect the source language of the text and translate it into {request.TargetLanguage.Code}. " +
+        (request.SourceLanguage is null
+            ? $"Detect the source language of the text and translate it into {request.TargetLanguage.Code}. "
+            : $"Translate the text from {request.SourceLanguage.Code} into {request.TargetLanguage.Code}. ") +
         "Return JSON only with keys \"source_language\" (BCP-47 code) and \"translation\". " +
         "Do not add commentary.\n\nText:\n\"\"\"\n" + request.Text + "\n\"\"\"";
 
-    private static string BuildImagePrompt(Language target) =>
-        $"Extract all visible text from the image and translate it into {target.Code}. " +
+    private static string BuildImagePrompt(ImageTranslationRequest request) =>
+        $"Extract all visible text from the image and translate it into {request.TargetLanguage.Code}. " +
+        (request.SourceLanguage is null
+            ? "Detect the source language of the image text. "
+            : $"The source language is {request.SourceLanguage.Code}. ") +
         "Return JSON only with keys \"source_language\" (BCP-47 code of the extracted text) and \"translation\". " +
         "Transcribe only what is visible; mark unreadable text as [unclear] instead of guessing.";
 
