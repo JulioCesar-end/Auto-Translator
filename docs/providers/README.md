@@ -47,4 +47,5 @@ Every provider doc must cover:
 
 | Provider | Doc | Status |
 |---|---|---|
-| _None yet_ | | |
+| LibreTranslate | [libretranslate.md](libretranslate.md) | Implemented (primary text) |
+| Gemini | [gemini.md](gemini.md) | Implemented (fallback); vision in PR 3 |

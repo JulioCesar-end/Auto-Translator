@@ -2,7 +2,7 @@
 
 **Auto-Translator** translates text automatically — from the command line or a GUI — using pluggable translation providers behind a single engine.
 
-> **Status**: in development. Product design and ADRs are recorded; the first translation providers come next (see [Roadmap](#roadmap)).
+> **Status**: in development. Product design, ADRs and the first two providers are in place; the tray app comes next (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -46,6 +46,14 @@ dotnet test
 dotnet run --project src/AutoTranslator.Cli -- <arguments>
 ```
 
+```bash
+dotnet run --project src/AutoTranslator.Cli -- --to pt-BR "Hello, world"
+dotnet run --project src/AutoTranslator.Cli -- --to en --from pt arquivo.txt
+dotnet run --project src/AutoTranslator.Cli -- --settings config.json --to pt-BR "Hello"
+```
+
+The CLI translates text (inline or from a file) into the target language, using LibreTranslate first and falling back to Gemini when a key is configured. Exit code `2` means the fallback was used.
+
 ## Project structure
 
 ```
@@ -80,7 +88,7 @@ Auto-Translator/
 
 - [x] Solution skeleton (`Core` / `Translation` / `Cli`)
 - [x] Product design and ADRs
-- [ ] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
+- [x] LibreTranslate + Gemini providers, CLI end-to-end (PR 1)
 - [ ] Tray app: clipboard detection, side-by-side window (PR 2)
 - [ ] Screenshot translation via model vision (PR 3)
 - [ ] Options, persisted history (PR 4)

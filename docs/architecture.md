@@ -45,8 +45,16 @@ Namespaces mirror the folder structure.
 | `src/AutoTranslator.Core/ITranslationProvider.cs` | `AutoTranslator.Core` | Provider contract implemented by infrastructure |
 | `src/AutoTranslator.Core/TranslationException.cs` | `AutoTranslator.Core` | Raised when no provider can produce a translation |
 | `src/AutoTranslator.Translation/TranslationEngine.cs` | `AutoTranslator.Translation` | Runs providers in order with fallback on failure |
+| `src/AutoTranslator.Translation/LibreTranslateProvider.cs` | `AutoTranslator.Translation` | Local LibreTranslate client (primary text provider) |
+| `src/AutoTranslator.Translation/GeminiProvider.cs` | `AutoTranslator.Translation` | Gemini REST client with structured JSON output (fallback, vision later) |
+| `src/AutoTranslator.Translation/Settings.cs` | `AutoTranslator.Translation` | Provider settings loaded from a JSON file |
+| `src/AutoTranslator.Translation/EngineFactory.cs` | `AutoTranslator.Translation` | Builds the engine with LibreTranslate first and Gemini when a key exists |
+| `src/AutoTranslator.Translation/CommandArguments.cs` | `AutoTranslator.Translation` | CLI argument and input parsing shared by the entry point |
 | `src/AutoTranslator.Cli/Program.cs` | `AutoTranslator.Cli` | Command-line entry point |
 | `tests/AutoTranslator.Translation.Tests/TranslationEngineTests.cs` | `AutoTranslator.Translation.Tests` | Engine fallback, failure, and constructor tests |
+| `tests/AutoTranslator.Translation.Tests/LibreTranslateProviderTests.cs` | `AutoTranslator.Translation.Tests` | LibreTranslate request, response, and error tests |
+| `tests/AutoTranslator.Translation.Tests/GeminiProviderTests.cs` | `AutoTranslator.Translation.Tests` | Gemini request, response, quota, and key tests |
+| `tests/AutoTranslator.Translation.Tests/StubHandler.cs` | `AutoTranslator.Translation.Tests` | HTTP handler double used by provider tests |
 
 ## Code standards that shape this architecture
 

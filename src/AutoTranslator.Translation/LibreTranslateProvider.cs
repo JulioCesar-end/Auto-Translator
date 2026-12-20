@@ -1,0 +1,67 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using AutoTranslator.Core;
+
+namespace AutoTranslator.Translation;
+
+public sealed class LibreTranslateProvider : ITranslationProvider
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly HttpClient _http;
+    private readonly Uri _endpoint;
+
+    public LibreTranslateProvider(HttpClient http, string endpoint = "http://127.0.0.1:5000")
+    {
+        _http = http ?? throw new ArgumentNullException(nameof(http));
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
+        _endpoint = new Uri(endpoint.TrimEnd('/') + "/translate");
+    }
+
+    public string Id => "libretranslate";
+
+    public async Task<TranslationResult> TranslateAsync(
+        TranslationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var payload = new
+        {
+            q = request.Text,
+            source = request.SourceLanguage is null ? "auto" : ToServiceCode(request.SourceLanguage.Code),
+            target = ToServiceCode(request.TargetLanguage.Code),
+            format = "text",
+        };
+
+        using var response = await _http.PostAsJsonAsync(_endpoint, payload, JsonOptions, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"LibreTranslate returned HTTP {(int)response.StatusCode}.");
+        }
+
+        using var document = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(cancellationToken),
+            cancellationToken: cancellationToken);
+        var root = document.RootElement;
+
+        if (!root.TryGetProperty("translatedText", out var translated))
+        {
+            throw new InvalidOperationException("LibreTranslate response has no translatedText.");
+        }
+
+        var sourceCode = request.SourceLanguage?.Code;
+        if (root.TryGetProperty("detectedLanguage", out var detected) &&
+            detected.TryGetProperty("language", out var detectedCode))
+        {
+            sourceCode = detectedCode.GetString();
+        }
+
+        return new TranslationResult(
+            translated.GetString() ?? string.Empty,
+            new Language(sourceCode ?? "und"),
+            Id);
+    }
+
+    private static string ToServiceCode(string code) => code.Split('-')[0];
+}
