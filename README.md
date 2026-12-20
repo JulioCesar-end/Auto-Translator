@@ -50,6 +50,7 @@ dotnet run --project <path-to-cli-project> -- <arguments>
 ```
 Auto-Translator/
 ├── .github/                 # PR and issue templates
+├── .opencode/skills/        # OpenCode skills (grill-me, grilling)
 ├── docs/
 │   ├── architecture.md      # layers, namespaces, file inventory
 │   ├── languages.md         # supported languages
