@@ -63,6 +63,16 @@ dotnet run --project src/AutoTranslator.Cli -- --settings config.json --to pt-BR
 
 The CLI translates text (inline or from a file) into the target language, using LibreTranslate first and falling back to Gemini when a key is configured. Exit code `2` means the fallback was used.
 
+### Your own Gemini API key (optional)
+
+The repository ships without any API key — each user configures their own:
+
+1. Create a free key at [Google AI Studio](https://aistudio.google.com/apikey) (no credit card required).
+2. **GUI**: open **Configurações**, paste the key into **Chave do Gemini** and press **Salvar**. It is stored in the Windows Credential Manager (see [ADR-0003](docs/decisions/0003-credential-manager-key-storage.md)) and never written to the repository.
+3. **CLI**: set `geminiApiKey` in your own settings file (passed with `--settings`), which must also stay out of the repository.
+
+Without a key the app still runs: text goes to the local LibreTranslate service only. Details: [Gemini provider](docs/providers/gemini.md).
+
 ## Project structure
 
 ```
